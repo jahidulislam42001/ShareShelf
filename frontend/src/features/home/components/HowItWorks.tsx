@@ -1,0 +1,25 @@
+import { CalendarDays, Handshake, Search } from 'lucide-react';
+import { cn } from '@/shared/utils/cn';
+import { FindPanel, HandoverPanel, RequestPanel } from './StepPanels';
+
+const steps = [
+  { icon: <Search size={20} />, title: 'Find it nearby', text: 'Search the shelves of your own neighbourhood first, then the ones next door, then the rest of the city. You decide how far to look.', panel: <FindPanel /> },
+  { icon: <CalendarDays size={20} />, title: 'Ask for the days you need', text: 'Pick free dates in the item’s calendar and tell the owner what it’s for. They approve or decline, and approved dates can’t be double-booked.', panel: <RequestPanel /> },
+  { icon: <Handshake size={20} />, title: 'Meet, borrow, bring it back', text: 'Agree on a public meeting point. Record the condition with photos, confirm the handover on both sides, and do the same when it comes home.', panel: <HandoverPanel /> },
+];
+export function HowItWorks() {
+  return (
+    <ol className="space-y-20 sm:space-y-28">
+      {steps.map((s, i) => (
+        <li key={s.title} className="reveal grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
+          <div className={cn(i % 2 === 1 && 'lg:order-2')}>
+            <div className="flex items-end gap-5"><span className="display text-6xl text-accent/70 tabular-nums">0{i + 1}</span><span className="mb-2 h-px flex-1 bg-gradient-to-r from-accent/40 to-transparent" /></div>
+            <div className="mt-7 flex items-center gap-4"><span className="grid size-11 place-items-center rounded-xl bg-navy text-gold dark:bg-surface-2">{s.icon}</span><h3 className="text-3xl">{s.title}</h3></div>
+            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">{s.text}</p>
+          </div>
+          {s.panel}
+        </li>
+      ))}
+    </ol>
+  );
+}

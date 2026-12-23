@@ -1,0 +1,111 @@
+import { db, newId, now, type UserRow } from '../db';
+import { findArea, isBlocked, toCurrentUser, toItemSummary, toPublicProfile, toReview, findUser, isCommunity, canView, userRef } from '../mappers';
+import { HttpError, conflict, forbidden, invalid, paginate, route } from '../server';
+import { storeImages, stringList, text } from './util';
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function checkPassword(value: string, field = 'password') {
+  if (value.length < 8 || !/[a-z]/i.test(value) || !/\d/.test(value)) throw invalid(field, 'Use at least 8 characters with a letter and a number.');
+  return value;
+}
+function sendEmail(user: UserRow, purpose: 'VERIFY' | 'RESET') {
+  const token = newId();
+  const verify = purpose === 'VERIFY';
+  db.emails.unshift({
+    id: newId(), to: user.email, purpose, token, used: false, createdAt: now(), subject: verify ? 'Confirm your email address' : 'Choose a new password',
+    body: verify ? `Hi ${user.fullName}, open the link to confirm this address.` : 'Open the link to choose a new password. If you didn’t ask for this, ignore it.',
+    link: `/${verify ? 'verify-email' : 'reset-password'}?token=${token}`,
+  });
+}
+function useToken(token: unknown, purpose: 'VERIFY' | 'RESET') {
+  const email = db.emails.find((e) => e.token === token && e.purpose === purpose && !e.used);
+  const user = email && db.users.find((u) => u.email === email.to);
+  if (!email || !user) throw new HttpError(400, 'INVALID_TOKEN', 'This link has expired or was already used. Request a new one.');
+  email.used = true;
+  return user;
+}
+
+route('POST', '/auth/register', ({ body }) => {
+  const fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
+  const email = text(body, 'email', { label: 'Email' }).toLowerCase();
+  if (!EMAIL.test(email)) throw invalid('email', 'Enter a valid email address.');
+  const password = checkPassword(text(body, 'password', { label: 'Password' }));
+  if (body.adultConfirmed !== true) throw invalid('adultConfirmed', 'You must be at least 18 to use ShareShelf.');
+  const area = findArea(text(body, 'primaryAreaId', { label: 'Your area' }));
+  if (!area.active || !isCommunity(area)) throw invalid('primaryAreaId', 'Choose an active neighbourhood or residential area.');
+  if (db.users.some((u) => u.email === email)) throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', [{ field: 'email', message: 'An account with this email already exists.' }]);
+  const user: UserRow = { id: newId(), fullName, email, password, phone: null, bio: '', avatarUrl: null, role: 'MEMBER', status: 'ACTIVE', emailVerified: false, preferredAreaIds: [], moderatedAreaIds: [], createdAt: now() };
+  db.users.push(user);
+  db.memberships.push({ id: newId(), userId: user.id, areaId: area.id, type: 'PRIMARY', status: area.joinPolicy === 'OPEN' ? 'ACTIVE' : 'PENDING', message: 'Joined at registration.', joinedAt: now() });
+  sendEmail(user, 'VERIFY');
+  // The verification token is never part of the response: it only travels by email.
+  return { email };
+});
+route('POST', '/auth/login', ({ body }) => {
+  const user = db.users.find((u) => u.email === String(body.email ?? '').trim().toLowerCase());
+  if (!user || user.password !== body.password) throw new HttpError(401, 'BAD_CREDENTIALS', 'The email or password is not correct.');
+  if (user.status !== 'ACTIVE') throw new HttpError(403, 'ACCOUNT_SUSPENDED', 'This account is not active. Contact support for help.');
+  const accessToken = newId();
+  db.sessions.push({ token: accessToken, userId: user.id });
+  return { accessToken, user: toCurrentUser(user) };
+});
+route('POST', '/auth/logout', ({ user }) => { db.sessions = db.sessions.filter((s) => s.userId !== user.id); });
+route('GET', '/auth/me', ({ user }) => toCurrentUser(user));
+route('POST', '/auth/verify-email', ({ body }) => { useToken(body.token, 'VERIFY').emailVerified = true; });
+route('POST', '/auth/resend-verification', ({ user }) => {
+  if (user.emailVerified) throw conflict('ALREADY_VERIFIED', 'Your email is already confirmed.');
+  sendEmail(user, 'VERIFY');
+});
+route('POST', '/auth/forgot-password', ({ body }) => {
+  const user = db.users.find((u) => u.email === String(body.email ?? '').trim().toLowerCase());
+  if (user) sendEmail(user, 'RESET'); // Same answer either way, so nobody can test which emails are registered.
+});
+route('POST', '/auth/reset-password', ({ body }) => {
+  const password = checkPassword(text(body, 'password', { label: 'Password' }));
+  const user = useToken(body.token, 'RESET');
+  user.password = password;
+  db.sessions = db.sessions.filter((s) => s.userId !== user.id);
+});
+
+route('GET', '/users/me', ({ user }) => toCurrentUser(user));
+route('PATCH', '/users/me', ({ user, body }) => {
+  if ('fullName' in body) user.fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
+  if ('bio' in body) user.bio = String(body.bio ?? '').trim().slice(0, 300);
+  if ('phone' in body) user.phone = String(body.phone ?? '').trim() || null;
+  if ('preferredAreaIds' in body) user.preferredAreaIds = stringList(body.preferredAreaIds).filter((id) => db.areas.some((a) => a.id === id && a.active));
+  return toCurrentUser(user);
+});
+route('POST', '/users/me/avatar', async ({ user, files }) => {
+  const [image] = await storeImages(files.slice(0, 1));
+  if (!image) throw invalid('images', 'Choose a photo.');
+  user.avatarUrl = image.url;
+  return toCurrentUser(user);
+});
+route('PUT', '/users/me/password', ({ user, body }) => {
+  if (user.password !== body.currentPassword) throw invalid('currentPassword', 'This isn’t your current password.');
+  user.password = checkPassword(text(body, 'newPassword', { label: 'Password' }), 'newPassword');
+});
+route('GET', '/users/me/blocks', ({ user }) => db.blocks.filter((b) => b.blockerId === user.id).map((b) => userRef(b.blockedId)));
+route('GET', '/users/:id', ({ params, viewer }) => toPublicProfile(findUser(params.id ?? ''), viewer));
+route('GET', '/users/:id/reviews', ({ params, query }) => {
+  const page = paginate(db.reviews.filter((r) => r.subjectId === params.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), query, 10);
+  return { ...page, content: page.content.map(toReview) };
+});
+route('GET', '/users/:id/items', ({ params, viewer }) => db.items.filter((i) => i.ownerId === params.id && i.status === 'AVAILABLE' && canView(i, viewer)).map((i) => toItemSummary(i, viewer)));
+route('POST', '/users/:id/block', ({ params, user }) => {
+  const other = findUser(params.id ?? '');
+  if (other.id === user.id) throw forbidden('You can’t block yourself.');
+  if (!db.blocks.some((b) => b.blockerId === user.id && b.blockedId === other.id)) db.blocks.push({ blockerId: user.id, blockedId: other.id });
+  // Blocking withdraws requests that have not been answered yet.
+  db.borrowings.filter((b) => b.status === 'PENDING' && isBlocked(b.ownerId, b.borrowerId)).forEach((b) => { b.status = 'CANCELLED'; });
+});
+route('DELETE', '/users/:id/block', ({ params, user }) => { db.blocks = db.blocks.filter((b) => !(b.blockerId === user.id && b.blockedId === params.id)); });
+
+route('GET', '/notifications', ({ user, query }) => {
+  const page = paginate(db.notifications.filter((n) => n.userId === user.id && (query.get('unread') !== 'true' || !n.read)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), query, 15);
+  return { ...page, content: page.content.map(({ userId: _userId, ...n }) => n) };
+});
+route('GET', '/notifications/unread-count', ({ user }) => ({ count: db.notifications.filter((n) => n.userId === user.id && !n.read).length }));
+route('PATCH', '/notifications/read-all', ({ user }) => { db.notifications.filter((n) => n.userId === user.id).forEach((n) => { n.read = true; }); });
+route('PATCH', '/notifications/:id/read', ({ user, params }) => { db.notifications.filter((n) => n.userId === user.id && n.id === params.id).forEach((n) => { n.read = true; }); });
+

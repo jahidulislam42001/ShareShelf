@@ -1,0 +1,19 @@
+import { useParams } from 'react-router-dom';
+import { ForbiddenPage } from '@/app/pages';
+import { useCurrentUser } from '@/features/auth/hooks/useAuth';
+import { PageHeader } from '@/shared/components/Layout';
+import { QueryView } from '@/shared/components/States';
+import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
+import { ItemEditor } from '../components/ItemEditor';
+import { useItem } from '../hooks/useItems';
+
+export function NewItemPage() {
+  useDocumentTitle('List an item');
+  return <div className="mx-auto max-w-3xl"><PageHeader title="List an item" description="Lending on ShareShelf is always free. You approve every request." /><ItemEditor /></div>;
+}
+export function EditItemPage() {
+  useDocumentTitle('Edit listing');
+  const { id = '' } = useParams();
+  const user = useCurrentUser();
+  return <QueryView query={useItem(id)}>{(item) => item.owner.id === user.id ? <div className="mx-auto max-w-3xl"><PageHeader title="Edit listing" /><ItemEditor key={item.id} item={item} /></div> : <ForbiddenPage />}</QueryView>;
+}

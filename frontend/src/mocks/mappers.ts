@@ -1,0 +1,178 @@
+import { rangesOverlap, today } from '@/shared/lib/dates';
+import type {
+  AdminUser, Area, AreaRef, BlockedPeriod, BorrowingDetail, BorrowingStatus, BorrowingSummary, Category, Community, CommunityDetail, CurrentUser, ItemDetail,
+  ItemSummary, Membership, NotificationType, Proximity, PublicProfile, Report, Review, UserRef,
+} from '@/shared/types/domain';
+import { db, newId, now, type AreaRow, type BorrowingRow, type CategoryRow, type ItemRow, type ReportRow, type ReviewRow, type UserRow } from './db';
+import { forbidden, notFound } from './server';
+
+export const findUser = (id: string) => { const row = db.users.find((u) => u.id === id); if (!row) throw notFound('This person'); return row; };
+export const findArea = (id: string) => { const row = db.areas.find((a) => a.id === id); if (!row) throw notFound('This area'); return row; };
+export const findCategory = (id: string) => { const row = db.categories.find((c) => c.id === id); if (!row) throw notFound('This category'); return row; };
+
+export const areaRef = ({ id, name, type }: AreaRow): AreaRef => ({ id, name, type });
+export const userRef = (id: string): UserRef => { const { fullName, avatarUrl } = findUser(id); return { id, fullName, avatarUrl }; };
+
+/* ---------- Geography ---------- */
+export function ancestors(id: string): AreaRow[] {
+  const path: AreaRow[] = [];
+  let parent = findArea(id).parentId;
+  while (parent) { const row = findArea(parent); path.unshift(row); parent = row.parentId; }
+  return path;
+}
+export function descendantIds(id: string): string[] {
+  return [id, ...db.areas.filter((a) => a.parentId === id).flatMap((a) => descendantIds(a.id))];
+}
+export const neighborIds = (id: string) => db.neighbors.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []));
+const cityOf = (id: string) => [...ancestors(id), findArea(id)].find((a) => a.type === 'CITY')?.id;
+
+export const activeMemberships = (userId: string) => db.memberships.filter((m) => m.userId === userId && m.status === 'ACTIVE');
+export const primaryAreaId = (userId: string) => activeMemberships(userId).find((m) => m.type === 'PRIMARY')?.areaId;
+
+export const toArea = (row: AreaRow): Area => ({
+  ...areaRef(row), parentId: row.parentId, description: row.description, active: row.active, centroid: row.centroid, createdAt: row.createdAt,
+  childCount: db.areas.filter((a) => a.parentId === row.id).length, path: ancestors(row.id).map(areaRef),
+});
+export const isCommunity = (row: AreaRow) => row.type === 'NEIGHBORHOOD' || row.type === 'RESIDENTIAL_AREA';
+export function toCommunity(row: AreaRow, viewer: UserRow | null): Community {
+  const mine = viewer && db.memberships.find((m) => m.userId === viewer.id && m.areaId === row.id);
+  return {
+    ...areaRef(row), description: row.description, path: ancestors(row.id).map(areaRef), active: row.active, joinPolicy: row.joinPolicy,
+    memberCount: db.memberships.filter((m) => m.areaId === row.id && m.status === 'ACTIVE').length,
+    itemCount: db.items.filter((i) => descendantIds(row.id).includes(i.areaId) && i.status === 'AVAILABLE' && canView(i, viewer)).length,
+    myMembership: mine ? { status: mine.status, type: mine.type } : null,
+  };
+}
+export const toCommunityDetail = (row: AreaRow, viewer: UserRow | null): CommunityDetail => ({
+  ...toCommunity(row, viewer), rules: row.rules, neighbors: neighborIds(row.id).map((id) => areaRef(findArea(id))),
+  moderators: db.users.filter((u) => u.role === 'MODERATOR' && u.moderatedAreaIds.includes(row.id)).map((u) => userRef(u.id)),
+});
+
+/* ---------- People ---------- */
+export const isBlocked = (a: string, b: string) => db.blocks.some((x) => (x.blockerId === a && x.blockedId === b) || (x.blockerId === b && x.blockedId === a));
+const toMembership = (m: (typeof db.memberships)[number]): Membership => ({ id: m.id, area: areaRef(findArea(m.areaId)), type: m.type, status: m.status, joinedAt: m.joinedAt });
+export function toCurrentUser(u: UserRow): CurrentUser {
+  const primary = primaryAreaId(u.id);
+  return {
+    ...userRef(u.id), email: u.email, emailVerified: u.emailVerified, role: u.role, status: u.status, bio: u.bio, phone: u.phone,
+    primaryArea: primary ? areaRef(findArea(primary)) : null, memberships: db.memberships.filter((m) => m.userId === u.id).map(toMembership),
+    preferredAreaIds: u.preferredAreaIds, moderatedAreas: u.moderatedAreaIds.map((id) => areaRef(findArea(id))), createdAt: u.createdAt,
+  };
+}
+export const averageRating = (userId: string) => {
+  const scores = db.reviews.filter((r) => r.subjectId === userId).map((r) => r.overall);
+  return scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
+};
+export function toPublicProfile(u: UserRow, viewer: UserRow | null): PublicProfile {
+  const primary = primaryAreaId(u.id);
+  const returned = db.borrowings.filter((b) => b.status === 'RETURNED');
+  return {
+    ...userRef(u.id), bio: u.bio, emailVerified: u.emailVerified, primaryArea: primary ? areaRef(findArea(primary)) : null,
+    communities: activeMemberships(u.id).map((m) => areaRef(findArea(m.areaId))), averageRating: averageRating(u.id), reviewCount: db.reviews.filter((r) => r.subjectId === u.id).length,
+    completedLendings: returned.filter((b) => b.ownerId === u.id).length, completedBorrowings: returned.filter((b) => b.borrowerId === u.id).length,
+    createdAt: u.createdAt, blockedByMe: !!viewer && db.blocks.some((b) => b.blockerId === viewer.id && b.blockedId === u.id),
+  };
+}
+export function toAdminUser(u: UserRow): AdminUser {
+  const { email, role, status, primaryArea, moderatedAreas, createdAt } = toCurrentUser(u);
+  return { ...userRef(u.id), email, role, status, primaryArea, moderatedAreas, createdAt };
+}
+
+/* ---------- Items ---------- */
+/** Area-based visibility. Visitors only see listings shared with the whole city. */
+export function canView(item: ItemRow, viewer: UserRow | null): boolean {
+  if (viewer && (viewer.id === item.ownerId || viewer.role === 'ADMIN')) return true;
+  if (item.status !== 'AVAILABLE') return false;
+  if (viewer && isBlocked(viewer.id, item.ownerId)) return false;
+  if (item.visibility === 'CITY' && !viewer) return true;
+  if (!viewer) return false;
+  const mine = activeMemberships(viewer.id).map((m) => m.areaId);
+  if (mine.includes(item.areaId)) return true;
+  if (item.visibility === 'NEIGHBORHOOD') return false;
+  if (item.visibility === 'CITY') return mine.some((id) => cityOf(id) === cityOf(item.areaId));
+  return mine.some((id) => item.visibleAreaIds.includes(id));
+}
+export function findItem(id: string, viewer: UserRow | null): ItemRow {
+  const row = db.items.find((i) => i.id === id);
+  // Someone who already borrowed the item can still open it after it is paused or archived.
+  if (!row || !(canView(row, viewer) || (viewer && db.borrowings.some((b) => b.itemId === id && b.borrowerId === viewer.id)))) throw notFound('This item');
+  return row;
+}
+export const HOLDS: BorrowingStatus[] = ['APPROVED', 'HANDOVER_PENDING', 'BORROWED', 'RETURN_REQUESTED', 'DISPUTED'];
+/** An overdue item keeps its dates blocked until it is really back. */
+export const holdEnd = (b: BorrowingRow) => (['BORROWED', 'RETURN_REQUESTED', 'DISPUTED'].includes(b.status) && b.returnDate < today() ? today() : b.returnDate);
+export function blockedPeriods(itemId: string): BlockedPeriod[] {
+  return [
+    ...db.borrowings.filter((b) => b.itemId === itemId && HOLDS.includes(b.status)).map((b): BlockedPeriod => ({ id: b.id, kind: b.status === 'APPROVED' || b.status === 'HANDOVER_PENDING' ? 'RESERVED' : 'BORROWED', startDate: b.startDate, endDate: holdEnd(b) })),
+    ...db.blackouts.filter((b) => b.itemId === itemId).map((b): BlockedPeriod => ({ id: b.id, kind: 'UNAVAILABLE', startDate: b.startDate, endDate: b.endDate })),
+  ].sort((a, b) => a.startDate.localeCompare(b.startDate));
+}
+export const hasConflict = (itemId: string, start: string, end: string) => blockedPeriods(itemId).some((p) => rangesOverlap(p.startDate, p.endDate, start, end));
+
+export function proximityOf(areaId: string, viewer: UserRow | null): Proximity {
+  const primary = viewer && primaryAreaId(viewer.id);
+  if (!viewer || !primary) return 'OTHER';
+  if (primary === areaId || descendantIds(primary).includes(areaId)) return 'PRIMARY';
+  return neighborIds(primary).includes(areaId) || viewer.preferredAreaIds.includes(areaId) ? 'NEARBY' : 'OTHER';
+}
+const categoryRef = ({ id, name, slug }: CategoryRow) => ({ id, name, slug });
+export const toCategory = (c: CategoryRow): Category => ({ ...categoryRef(c), active: c.active, itemCount: db.items.filter((i) => i.categoryId === c.id && i.status === 'AVAILABLE').length });
+export function toItemSummary(row: ItemRow, viewer: UserRow | null): ItemSummary {
+  return {
+    id: row.id, title: row.title, category: categoryRef(findCategory(row.categoryId)), condition: row.condition, status: row.status, area: areaRef(findArea(row.areaId)),
+    owner: userRef(row.ownerId), ownerRating: averageRating(row.ownerId), coverImageUrl: row.images[0]?.url ?? null, maxBorrowDays: row.maxBorrowDays,
+    availableToday: row.status === 'AVAILABLE' && !hasConflict(row.id, today(), today()), proximity: proximityOf(row.areaId, viewer),
+    savedByMe: !!viewer && db.saved.some((s) => s.userId === viewer.id && s.itemId === row.id), requestCount: db.borrowings.filter((b) => b.itemId === row.id).length, createdAt: row.createdAt,
+  };
+}
+export const toItemDetail = (row: ItemRow, viewer: UserRow | null): ItemDetail => ({
+  ...toItemSummary(row, viewer), description: row.description, instructions: row.instructions, visibility: row.visibility,
+  visibleAreas: row.visibleAreaIds.map((id) => areaRef(findArea(id))), images: row.images,
+});
+
+/* ---------- Borrowing ---------- */
+export function toBorrowingSummary(b: BorrowingRow): BorrowingSummary {
+  const item = db.items.find((i) => i.id === b.itemId);
+  if (!item) throw notFound('This item');
+  return {
+    id: b.id, item: { id: item.id, title: item.title, coverImageUrl: item.images[0]?.url ?? null, category: categoryRef(findCategory(item.categoryId)), area: areaRef(findArea(item.areaId)) },
+    borrower: userRef(b.borrowerId), owner: userRef(b.ownerId), startDate: b.startDate, returnDate: b.returnDate, status: b.status,
+    overdue: b.status === 'BORROWED' && b.returnDate < today(), createdAt: b.createdAt,
+  };
+}
+export const toBorrowingDetail = (b: BorrowingRow, viewer: UserRow): BorrowingDetail => ({
+  ...toBorrowingSummary(b), message: b.message, rejectionReason: b.rejectionReason, disputeReason: b.disputeReason, handover: b.handover,
+  events: b.events.map(({ actorId, ...e }) => ({ ...e, actor: userRef(actorId) })), reviewedByMe: db.reviews.some((r) => r.borrowingId === b.id && r.authorId === viewer.id),
+});
+
+/* ---------- Trust ---------- */
+export function toReview(r: ReviewRow): Review {
+  const b = db.borrowings.find((x) => x.id === r.borrowingId);
+  return {
+    id: r.id, author: userRef(r.authorId), itemTitle: db.items.find((i) => i.id === b?.itemId)?.title ?? 'Removed item', reviewedAs: b?.ownerId === r.subjectId ? 'OWNER' : 'BORROWER',
+    reliability: r.reliability, communication: r.communication, itemCondition: r.itemCondition, overall: r.overall, comment: r.comment, createdAt: r.createdAt,
+  };
+}
+export function toReport(r: ReportRow): Report {
+  const label = r.targetType === 'USER' ? findUser(r.targetId).fullName
+    : db.items.find((i) => i.id === (r.targetType === 'ITEM' ? r.targetId : db.borrowings.find((b) => b.id === r.targetId)?.itemId))?.title ?? 'Removed';
+  return {
+    id: r.id, targetType: r.targetType, targetId: r.targetId, targetLabel: label, category: r.category, description: r.description, status: r.status,
+    area: r.areaId ? areaRef(findArea(r.areaId)) : null, reporter: userRef(r.reporterId), createdAt: r.createdAt, history: r.history.map(({ actorId, ...h }) => ({ ...h, actor: userRef(actorId) })),
+  };
+}
+
+/* ---------- Side effects ---------- */
+export function notify(userId: string, type: NotificationType, title: string, body: string, link: string | null): void {
+  db.notifications.unshift({ id: newId(), userId, type, title, body, link, read: false, createdAt: now() });
+}
+export function audit(actor: UserRow, action: string, detail: string): void {
+  db.auditLogs.unshift({ id: newId(), action, detail, actorId: actor.id, createdAt: now() });
+}
+export function requireAdmin(user: UserRow): void {
+  if (user.role !== 'ADMIN') throw forbidden('Only administrators can do this.');
+}
+export const moderates = (user: UserRow, areaId: string | null) => user.role === 'ADMIN' || (user.role === 'MODERATOR' && !!areaId && user.moderatedAreaIds.includes(areaId));
+export function requireStaff(user: UserRow): void {
+  if (user.role === 'MEMBER') throw forbidden('Only moderators and administrators can do this.');
+}

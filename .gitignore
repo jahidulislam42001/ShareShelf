@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-preview/
+coverage/
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.idea/
+.vscode/
+target/
