@@ -40,7 +40,7 @@ export function StudentIdCard({ identity, photoUrl, status, className }: Props) 
           <div className="flex min-w-0 flex-1 flex-col pr-[3cqw]">
             <div className="flex items-center gap-[2.5cqw]">
               <LogoMark className="size-[14cqw] shrink-0 [--color-brand:#c2401c]" />
-              <span className="font-extrabold">
+              <span className="font-bold">
                 <span className="block text-[6.8cqw] leading-[0.95] tracking-tight">SHARESHELF</span>
                 <span className="block text-[3.6cqw] leading-[1.15]">{staff ? 'STAFF MEMBER' : `${university.shortName} STUDENT MEMBER`}</span>
               </span>

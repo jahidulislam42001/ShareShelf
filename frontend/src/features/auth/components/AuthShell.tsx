@@ -37,12 +37,13 @@ export function AuthShell({ title, intro, headline, card = {}, staff, switchTo, 
         <p className="mx-auto max-w-120 text-center text-xs leading-relaxed text-muted">{university.disclaimer}</p>
       </main>
       <aside aria-hidden className="relative isolate order-first h-52 overflow-hidden bg-panel text-on-panel lg:order-none lg:h-auto">
-        <div className="absolute inset-0 lg:sticky lg:top-0 lg:h-svh lg:min-h-170 lg:overflow-hidden">
-          <Scene className="-z-10 lg:bottom-32!" variant="gate" />
-          <div className="swing absolute top-0 left-1/2 -ml-42 hidden w-84 lg:block xl:left-[63%] xl:-ml-49 xl:w-98">
-            <Lanyard><StudentIdCard identity={card} status={staff ? 'STAFF' : null} /></Lanyard>
+        <div className="absolute inset-0 lg:sticky lg:top-0 lg:h-svh lg:min-h-110 lg:overflow-hidden">
+          <Scene className="-z-10 lg:bottom-32! [@media(max-height:44rem)]:lg:bottom-24!" variant="gate" />
+          {/* The width follows the height of the window, so the whole card fits on a short screen. */}
+          <div className="absolute top-0 left-1/2 hidden w-[min(21rem,48svh)] -translate-x-1/2 lg:block xl:left-[63%] xl:w-[min(22.5rem,48svh)]">
+            <div className="swing"><Lanyard><StudentIdCard identity={card} status={staff ? 'STAFF' : null} /></Lanyard></div>
           </div>
-          <p className="display absolute inset-x-0 bottom-0 hidden h-32 items-center bg-bg/92 px-10 text-[clamp(1.35rem,1.9vw,1.75rem)] leading-snug lg:flex xl:px-14">{headline}</p>
+          <p className="display absolute inset-x-0 bottom-0 hidden h-32 [@media(max-height:44rem)]:h-24 items-center bg-bg/92 px-10 text-[clamp(1.35rem,1.9vw,1.75rem)] leading-snug lg:flex xl:px-14">{headline}</p>
         </div>
       </aside>
     </div>

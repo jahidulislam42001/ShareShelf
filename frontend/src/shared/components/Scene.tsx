@@ -209,7 +209,7 @@ const views = {
   hero: { viewBox: '0 0 1440 900', align: 'xMaxYMax' },
   banner: { viewBox: '0 112 1440 740', align: 'xMaxYMax' },
   footer: { viewBox: '0 440 1440 430', align: 'xMidYMax' },
-  gate: { viewBox: '590 100 850 770', align: 'xMinYMax' },
+  gate: { viewBox: '590 100 850 770', align: 'xMinYMid' },
 };
 /** Sky and campus. The banner shows the whole campus on its right side.
     At the gate the stall steps aside on wide screens, where the student card hangs. Fills its positioned parent. The hero fades into the page where the text stands. */
