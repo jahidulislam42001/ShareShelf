@@ -36,7 +36,7 @@ export function AuthShell({ title, intro, headline, card = {}, staff, switchTo, 
         </div>
         <p className="mx-auto max-w-120 text-center text-xs leading-relaxed text-muted">{university.disclaimer}</p>
       </main>
-      <aside aria-hidden className="relative isolate order-first h-52 overflow-hidden bg-panel text-on-panel lg:order-none lg:h-auto">
+      <aside aria-hidden className="relative isolate order-first h-52 overflow-hidden bg-panel text-on-panel lg:order-none lg:h-auto lg:overflow-visible">
         <div className="absolute inset-0 lg:sticky lg:top-0 lg:h-svh lg:min-h-110 lg:overflow-hidden">
           <Scene className="-z-10 lg:bottom-32! [@media(max-height:44rem)]:lg:bottom-24!" variant="gate" />
           {/* The width follows the height of the window, so the whole card fits on a short screen. */}
