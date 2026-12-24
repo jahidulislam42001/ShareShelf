@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks';
 import { http } from '@/shared/api/apiClient';
 import type { BorrowingDetail, PublicProfile } from '@/shared/types/domain';
 import { addDays, today } from '@/shared/lib/dates';
+import { FreshText } from './components/FreshText';
 import { borrowingId, itemId, renderApp, signIn, type Person } from '@/test/utils';
 
 const person = (name: Person) => db.users.find((u) => u.email.startsWith(`${name}@`));
@@ -66,5 +67,26 @@ describe('who sees a borrower’s student ID', () => {
   it('shows the owner the card on the loan page', async () => {
     renderApp(`/borrowings/${borrowingId(3)}`, 'farhan');
     await waitFor(() => expect(screen.getByText('011 999 0001')).toBeVisible());
+  });
+});
+
+describe('FreshText', () => {
+  const lit = (root: HTMLElement) => [...root.querySelectorAll('.fresh')].map((e) => e.textContent);
+
+  it('lights up only the characters that were just added', () => {
+    const { container, rerender } = render(<FreshText text="Nad" />);
+    expect(lit(container)).toEqual([]);
+    rerender(<FreshText text="Nadi" />);
+    rerender(<FreshText text="Nadia" />);
+    expect(lit(container)).toEqual(['i', 'a']);
+    rerender(<FreshText text="Nada" />);
+    expect(lit(container)).toEqual(['a']);
+    expect(container).toHaveTextContent('Nada');
+  });
+
+  it('lights up the whole value of a list when another one is chosen', () => {
+    const { container, rerender } = render(<FreshText text="1st year" whole />);
+    rerender(<FreshText text="2nd year" whole />);
+    expect(lit(container).join('')).toBe('2nd year');
   });
 });

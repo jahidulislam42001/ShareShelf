@@ -2,6 +2,7 @@ import { LogoMark } from '@/shared/components/Brand';
 import { university } from '@/shared/config/university';
 import type { StudentIdentity } from '@/shared/types/domain';
 import { cn } from '@/shared/utils/cn';
+import { FreshText } from './FreshText';
 
 interface Props { identity: Partial<StudentIdentity>; photoUrl?: string | null; status?: 'VERIFIED' | 'STAFF' | null; className?: string }
 
@@ -24,13 +25,13 @@ const Portrait = () => (
  * Sizes follow the width of the card, and it stays white in both themes, like a real one.
  */
 export function StudentIdCard({ identity, photoUrl, status, className }: Props) {
-  const staff = status === 'STAFF', name = identity.fullName?.trim();
+  const staff = status === 'STAFF', name = identity.fullName?.trim(), id = identity.studentId?.trim() ?? '';
   // A long department takes the whole row, and the university line makes room for it.
   const long = (identity.department?.length ?? 0) > 34;
-  const fact = (label: string, value: string | undefined, empty: string, wide?: boolean) => (
+  const fact = (label: string, value: string | undefined, empty: string, wide?: boolean, whole?: boolean) => (
     <div className={cn('min-w-0', wide && 'col-span-2')}>
       <dt className="text-[2.7cqw] leading-tight tracking-wide text-[#c2401c] uppercase">{label}</dt>
-      <dd className={cn('text-[3.7cqw] leading-[1.12] font-bold wrap-anywhere', value ? 'text-[#33373d]' : 'text-[#6f757c]')}>{value || empty}</dd>
+      <dd className={cn('text-[3.7cqw] leading-[1.12] font-bold wrap-anywhere', value ? 'text-[#33373d]' : 'text-[#6f757c]')}><FreshText text={value ?? ''} whole={whole} />{!value && empty}</dd>
     </div>
   );
   return (
@@ -48,8 +49,8 @@ export function StudentIdCard({ identity, photoUrl, status, className }: Props) 
             <dl className="mt-[3cqw] grid grid-cols-[1.35fr_1fr] gap-x-[2cqw] gap-y-[1.6cqw]">
               {fact(staff ? 'Name' : 'Student name', name, 'Your name', true)}
               {staff ? fact('Role', undefined, 'Checks IDs and settles disputes', true) : <>
-                {fact('Department', identity.department, 'Your department', long)}
-                {fact('Year', identity.academicYear, 'Your year')}
+                {fact('Department', identity.department, 'Your department', long, true)}
+                {fact('Year', identity.academicYear, 'Your year', false, true)}
                 {!long && fact('University', university.shortName, '')}
                 {fact('Status', status === 'VERIFIED' ? 'Verified' : 'Not verified', '')}
               </>}
@@ -58,12 +59,12 @@ export function StudentIdCard({ identity, photoUrl, status, className }: Props) 
           <div className="flex w-[25cqw] shrink-0 flex-col items-center">
             <p className="text-[3.2cqw] font-bold tracking-wide">{staff ? 'STAFF' : 'STUDENT'}</p>
             <div className="mt-[1.5cqw] aspect-[0.88] w-[23.5cqw] overflow-hidden rounded-[2cqw]">{photoUrl ? <img src={photoUrl} alt="" className="size-full object-cover" /> : <Portrait />}</div>
-            <p className="mt-auto h-[5cqw] w-[29cqw] truncate px-[0.5cqw] text-center font-[Caveat,cursive] text-[4.6cqw] leading-none text-[#1c1d22]">{name}</p>
+            <p className="mt-auto h-[5cqw] w-[29cqw] truncate px-[0.5cqw] text-center font-[Caveat,cursive] text-[4.6cqw] leading-none text-[#1c1d22]"><FreshText text={name ?? ''} /></p>
             <p className="mb-[1.2cqw] text-[2.5cqw] leading-tight font-bold whitespace-nowrap">Holder’s signature</p>
           </div>
         </div>
         <div className="flex h-[10.5cqw] shrink-0 items-center justify-between bg-[#c8462c] px-[5.5cqw] font-bold text-white">
-          <span className="text-[3.8cqw] whitespace-nowrap">{staff ? 'STAFF ACCESS' : <>STUDENT ID: <span className="ml-[1cqw]">{spaced(identity.studentId?.trim() || '0110000000')}</span></>}</span>
+          <span className="text-[3.8cqw] whitespace-nowrap">{staff ? 'STAFF ACCESS' : <>STUDENT ID: <span className="ml-[1cqw] [--fresh:#d3120c] [--fresh-back:#fff] [--fresh-glow:transparent]"><FreshText text={spaced(id)} />{!id && '011 000 0000'}</span></>}</span>
           <span className="text-[3cqw]">ShareShelf</span>
         </div>
       </div>

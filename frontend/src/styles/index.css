@@ -169,6 +169,9 @@ html.dark {
 .cloud { animation: drift 16s ease-in-out infinite alternate; }
 @keyframes swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 .swing { animation: swing 2.2s ease-in-out infinite alternate; transform-origin: 50% 0; }
+/* Characters just added to the student card. They stay lit for a moment, then fade to the normal ink. */
+@keyframes fresh { 0%, 55% { color: var(--fresh, #e0140c); background-color: var(--fresh-back, transparent); text-shadow: 0 0 0.3em var(--fresh-glow, #ff3b3073), 0 0 0.7em var(--fresh-glow, #ff3b3073); } }
+.fresh { animation: fresh 2s ease-out; }
 @keyframes line-in { from { transform: translateY(105%); } to { transform: none; } }
 .hero-line { display: block; overflow: hidden; padding-bottom: 0.08em; }
 .hero-line > span { display: inline-block; animation: line-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
