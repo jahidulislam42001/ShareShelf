@@ -2,43 +2,93 @@ import { useId, type CSSProperties } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { Thing, type ThingName } from './ItemArt';
 
-/* A campus with a lending shelf in front of it: by day in the light theme, by night in the dark one.
+/* The UIU campus with a lending shelf in front of it: by day in the light theme, by night in the dark one.
    The drawing is 1440 by 900 with the ground at y = 790. The --scene-* colours are in styles/index.css. */
 const GROUND = 790;
 const orange = '#f54a00', rust = '#9f2d00', ink = '#292524', cream = '#fff7ed', slate = '#45556c';
 const fill = (name: string) => `var(--scene-${name})`;
 const artOnCream = { '--art-body': '#44403b', '--art-accent': orange, '--art-light': '#fffaf5', '--art-soft': '#b8a998' } as CSSProperties;
 
-const FLOOR = 46;
-/** Floors of glass between pale slabs, with balconies that shift from floor to floor. */
-function Block({ x, w, floors }: { x: number; w: number; floors: number }) {
-  const top = GROUND - floors * FLOOR, panes = Math.round(w / 22), pane = (w - 12) / panes;
+/** One face of a building, seen from below: its sides lean together towards the top, and the roof can slope. */
+interface Face { top: [left: number, right: number]; base: [left: number, right: number]; y: number; slope?: number }
+type Point = (u: number, t: number) => string;
+/** Turns a place on the face into the drawing: u runs left to right, t from the roof (0) to the ground (1). */
+const place = ({ top, base, y, slope = 0 }: Face): Point => (u, t) => {
+  const left = top[0] + (base[0] - top[0]) * t, right = top[1] + (base[1] - top[1]) * t, roof = y + slope * u;
+  return `${(left + (right - left) * u).toFixed(1)} ${(roof + (GROUND - roof) * t).toFixed(1)}`;
+};
+const quad = (at: Point, u1: number, u2: number, t1: number, t2: number) => `M${at(u1, t1)}L${at(u2, t1)}L${at(u2, t2)}L${at(u1, t2)}z`;
+
+/** Open floors between pale slabs: windows, plain panels, and balconies that shift from floor to floor. */
+function Floors({ face, floors, from = 0, seed }: { face: Face; floors: number; from?: number; seed: number }) {
+  const at = place(face), step = (1 - from) / floors;
+  const height = GROUND - face.y, slab = 7 / height, width = face.top[1] - face.top[0], edge = 6 / width;
   return (
     <g>
-      <rect x={x + w * 0.28} y={top - 20} width={w * 0.2} height="20" fill={fill('lit')} />
-      <rect x={x} y={top} width={w} height={GROUND - top} fill={fill('wall')} />
+      <path d={quad(at, 0, 1, from, 1)} fill={fill('recess')} />
       {Array.from({ length: floors }, (_, r) => {
-        const y = top + r * FLOOR, seed = r * 7 + x;
+        const t = from + r * step, key = seed + r * 7, start = [0.06, 0.3, 0.16, 0.42, 0.1][key % 5] ?? 0, span = [0.5, 0.62, 0.42, 0.54][key % 4] ?? 0.5;
+        const end = Math.min(start + span, 0.95), panes = Math.max(3, Math.round((width * (end - start)) / 13)), rail = [0.36, 0.06, 0.46, 0.2, 0.52, 0.12][key % 6] ?? 0;
+        const top = t + slab, bottom = t + step;
         return (
           <g key={r}>
-            <rect x={x + 6} y={y + 8} width={w - 12} height={FLOOR - 10} fill={fill('glass')} />
-            {Array.from({ length: panes }, (_, c) => {
-              const tone = (seed + c * 5) % 11;
-              return tone < 4 && <rect key={c} x={x + 6 + c * pane} y={y + 8} width={pane} height={FLOOR - 10} fill={fill(tone === 0 ? 'lit' : 'glass-2')} />;
-            })}
-            <path d={Array.from({ length: panes - 1 }, (_, c) => `M${x + 6 + (c + 1) * pane} ${y + 8}v${FLOOR - 10}`).join('')} stroke={fill('frame')} strokeWidth="1.500" opacity=".7" />
-            <rect x={x + 10 + (seed % 5) * ((w - 20) * 0.11)} y={y + FLOOR - 17} width={w * 0.46} height="17" fill={fill('rail')} />
-            <rect x={x - 4} y={y} width={w + 8} height="7" fill={fill('slab')} />
+            {key % 3 !== 0 && <path d={key % 2 ? quad(at, end, 1, top, bottom) : quad(at, 0, start, top, bottom)} fill={fill('plain')} />}
+            <path d={quad(at, start, end, top, bottom)} fill={fill('glass')} />
+            <path d={quad(at, start + (end - start) * 0.4, start + (end - start) * (key % 4 ? 0.62 : 0.8), top, bottom)} fill={fill('curtain')} />
+            {key % 11 === 3 && <path d={quad(at, start, start + (end - start) * 0.38, top, bottom)} fill={fill('lit')} />}
+            <path d={`${Array.from({ length: panes - 1 }, (_, c) => { const u = start + ((end - start) * (c + 1)) / panes; return `M${at(u, top)}L${at(u, bottom)}`; }).join('')}M${at(start, t + step * 0.45)}L${at(end, t + step * 0.45)}`} stroke={fill('frame')} strokeWidth="1.200" opacity=".55" fill="none" />
+            {key % 3 !== 1 && <path d={quad(at, rail, rail + 0.42, bottom - step * 0.36, bottom)} fill={fill('rail')} />}
+            <path d={quad(at, -0.01, 1.01, t, top)} fill={fill('slab')} />
+            <path d={quad(at, 0, 1, top, top + slab * 0.5)} fill="#000" opacity=".16" />
           </g>
         );
       })}
-      <rect x={x + w - 8} y={top} width="8" height={GROUND - top} fill="#000" opacity=".07" />
+      <path d={quad(at, 0, edge, from, 1) + quad(at, 1 - edge, 1, from, 1)} fill={fill('wall')} />
     </g>
   );
 }
-const Brick = ({ x, w, h, pattern }: { x: number; w: number; h: number; pattern: string }) => (
-  <g><rect x={x} y={GROUND - h} width={w} height={h} fill={fill('brick')} /><rect x={x} y={GROUND - h} width={w} height={h} fill={`url(#${pattern})`} /><rect x={x - 3} y={GROUND - h - 6} width={w + 6} height="8" fill={fill('slab')} /></g>
-);
+/** The slab, the lift housing and the railing line on top of a block. */
+function Roof({ face, hut = 0.24, line }: { face: Face; hut?: number; line?: boolean }) {
+  const { top: [l, r], y, slope = 0 } = face, w = r - l, hy = y + slope * hut;
+  return (
+    <g>
+      <rect x={l + w * hut} y={hy - 20} width={w * 0.2} height="18" fill={fill('hut')} />
+      {line && <path d={`M${l} ${y - 22}L${r + 4} ${y - 22 + slope}`} stroke={fill('line')} strokeWidth="1.800" />}
+      <path d={`M${l - 5} ${y - 7}L${r + 5} ${y - 7 + slope}v9L${l - 5} ${y + 2}z`} fill={fill('slab')} />
+    </g>
+  );
+}
+function Brick({ face, pattern }: { face: Face; pattern: string }) {
+  const at = place(face);
+  return (
+    <g>
+      <path d={quad(at, 0, 1, 0, 1)} fill={fill('brick')} /><path d={quad(at, 0, 1, 0, 1)} fill={`url(#${pattern})`} />
+      <path d={Array.from({ length: 7 }, (_, i) => `M${at(0, (i + 1) / 8)}L${at(1, (i + 1) / 8)}`).join('')} stroke={fill('slab')} strokeWidth="1.500" opacity=".55" />
+      <path d={`M${at(0, 0)}L${at(1, 0)}`} stroke={fill('slab')} strokeWidth="5" />
+    </g>
+  );
+}
+const tower: Face = { top: [652, 846], base: [636, 844], y: 148 };
+/** The dark wall at the top of the tower. */
+function SignWall() {
+  const at = place(tower);
+  return (
+    <g>
+      <path d={quad(at, 0, 1, 0, 0.23)} fill={fill('sign-wall')} />
+      <path d={`${[0.2, 0.4, 0.6, 0.8].map((u) => `M${at(u, 0)}L${at(u, 0.23)}`).join('')}M${at(0, 0.115)}L${at(1, 0.115)}`} stroke="#fff" strokeWidth="1" opacity=".07" />
+    </g>
+  );
+}
+/** The university's letters on the tower. They glow at night, so they are drawn over the night shade. */
+function Letters({ halo }: { halo: string }) {
+  const letters = 'M682 184v46a20 20 0 0 0 40 0v-46M749 184v66M776 184v46a20 20 0 0 0 40 0v-46';
+  return (
+    <g fill="none">
+      <ellipse cx="749" cy="218" rx="160" ry="96" fill={`url(#${halo})`} style={{ opacity: fill('sign-glow') }} />
+      <path d={letters} stroke={fill('sign-edge')} strokeWidth="15" /><path d={letters} stroke={fill('sign')} strokeWidth="9" />
+    </g>
+  );
+}
 
 /** A broad crown with a shaded underside, on a forked trunk. */
 function Tree({ x, y = GROUND + 6, s = 1 }: { x: number; y?: number; s?: number }) {
@@ -105,28 +155,36 @@ function Stall({ x }: { x: number }) {
 const Cloud = ({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path className="cloud" style={{ animationDelay: `${delay}s`, opacity: fill('cloud') }} d="M12 34a14 14 0 0 1 4-27 22 22 0 0 1 42-3 17 17 0 0 1 29 9 11 11 0 0 1-1 21z" fill="#fff" /></g>;
 
 const stars = [[520, 60], [610, 140], [700, 40], [790, 100], [880, 50], [960, 150], [1050, 30], [1130, 90], [1210, 40], [1330, 60], [1400, 30], [300, 90], [180, 50], [420, 170], [80, 140]] as const;
-const far = [[0, 190], [120, 260], [230, 170], [560, 250], [700, 330], [1010, 300]] as const;
+const low: Face = { top: [478, 548], base: [470, 546], y: 430 };
+const side: Face = { top: [552, 640], base: [546, 634], y: 345 };
+const main: Face = { top: [892, 1032], base: [890, 1036], y: 232 };
+const step: Face = { top: [1038, 1104], base: [1040, 1110], y: 318 };
+const link: Face = { top: [1106, 1180], base: [1112, 1192], y: 338 };
+const middle: Face = { top: [1214, 1284], base: [1232, 1304], y: 258 };
+const near: Face = { top: [1348, 1500], base: [1380, 1560], y: 118, slope: -20 };
+/** Lower wings on the left, which the hero text covers. */
+const wings: Face[] = [{ top: [8, 116], base: [0, 114], y: 530 }, { top: [122, 262], base: [116, 262], y: 480 }, { top: [316, 474], base: [314, 468], y: 500 }];
 
 function Campus() {
-  const brick = useId();
+  const brick = useId(), halo = useId();
   return (
     <>
-      <defs><pattern id={brick} width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 9 0l9 9-9 9z" fill="none" stroke={fill('brick-2')} strokeWidth="1.400" strokeDasharray="3 2" opacity=".75" /></pattern></defs>
+      <defs><pattern id={brick} width="8" height="9" patternUnits="userSpaceOnUse"><path d="M1 2h4M5 6.500h3M0 6.500h1" stroke={fill('brick-2')} strokeWidth="1.600" opacity=".7" /></pattern><radialGradient id={halo}><stop stopColor="#ff4d0d" stopOpacity=".55" /><stop offset="1" stopColor="#ff4d0d" stopOpacity="0" /></radialGradient></defs>
       {stars.map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.800" fill="#fde9c8" style={{ opacity: fill('star') }} />)}
-      <circle cx="1010" cy="150" r="96" fill={fill('glow')} /><circle cx="1010" cy="150" r="44" fill={fill('sun')} />
-      <Cloud x={560} y={110} s={1.7} /><Cloud x={860} y={200} s={1.2} delay={-6} /><Cloud x={1080} y={60} s={1.5} delay={-10} /><Cloud x={220} y={190} s={1.3} delay={-3} />
-      <path d="M640 250q9-10 16 0 9-10 16 0M700 220q7-8 13 0 7-8 13 0M905 100q7-8 13 0 7-8 13 0" fill="none" stroke={ink} strokeWidth="2.500" opacity=".5" />
-      <g fill={fill('far')}>{far.map(([x, h]) => <rect key={x} x={x} y={GROUND - h} width="104" height={h} />)}</g>
-      <Block x={40} w={150} floors={5} />
-      <Brick x={196} w={44} h={300} pattern={brick} />
-      <Block x={246} w={170} floors={6} />
-      <Block x={424} w={120} floors={7} />
-      <Block x={552} w={170} floors={10} />
-      <Brick x={728} w={52} h={510} pattern={brick} />
-      <Block x={786} w={160} floors={8} />
-      <Block x={954} w={96} floors={6} />
-      {/* The nearest wing leans towards the viewer. */}
-      <g transform="translate(1440 0) skewY(-7) translate(-1440 0)"><Brick x={1062} w={64} h={640} pattern={brick} /><Block x={1132} w={320} floors={14} /></g>
+      <Cloud x={500} y={250} s={1.3} /><Cloud x={930} y={120} s={1.2} delay={-6} /><Cloud x={1130} y={190} s={1} delay={-10} /><Cloud x={180} y={210} s={1.5} delay={-3} />
+      {wings.map((face, i) => <g key={face.y}><Roof face={face} /><Floors face={face} floors={6} seed={i * 3 + 2} /></g>)}
+      <Brick face={{ top: [264, 314], base: [264, 314], y: 440 }} pattern={brick} />
+      <Roof face={low} /><Floors face={low} floors={7} seed={4} />
+      <Roof face={side} /><Floors face={side} floors={9} seed={1} />
+      <Roof face={{ ...tower, y: tower.y - 2 }} /><Floors face={tower} floors={10} from={0.23} seed={3} /><SignWall />
+      <Brick face={{ top: [848, 888], base: [846, 888], y: 142, slope: 8 }} pattern={brick} />
+      <Roof face={link} hut={0.6} /><Floors face={link} floors={9} seed={6} />
+      <Roof face={step} line /><Floors face={step} floors={9} seed={2} />
+      <Roof face={main} line /><Floors face={main} floors={11} seed={8} />
+      <Brick face={{ top: [1178, 1216], base: [1194, 1234], y: 306, slope: -30 }} pattern={brick} />
+      <Roof face={middle} hut={0.4} line /><Floors face={middle} floors={11} seed={5} />
+      <Brick face={{ top: [1284, 1346], base: [1306, 1380], y: 104, slope: 4 }} pattern={brick} />
+      <Roof face={near} line /><Floors face={near} floors={13} seed={7} />
       <rect y={GROUND - 26} width="1440" height="150" fill={fill('ground')} />
       <Tree x={90} s={1.05} /><Tree x={330} s={0.85} /><Tree x={560} s={1.1} /><Tree x={800} s={0.9} /><Tree x={1040} s={1.15} />
       <path d={`M0 ${GROUND - 40}h1440M0 ${GROUND - 14}h1440${Array.from({ length: 80 }, (_, i) => `M${i * 18 + 6} ${GROUND - 46}v44`).join('')}`} stroke={fill('fence')} strokeWidth="2.500" />
@@ -136,6 +194,7 @@ function Campus() {
       <Stall x={820} />
       <Tree x={1420} y={GROUND + 60} s={0.9} />
       <rect width="1440" height="900" style={{ opacity: fill('shade') }} fill="#0c0a09" />
+      <Letters halo={halo} />
       <Person x={120} top={orange} skin="#a9703f" carries="guitar" />
       <Person x={350} top={slate} skin="#c98d5b" scarf="#ffedd4" flip />
       <Person x={610} top="#ffedd4" skin="#8a5630" carries="box" />
@@ -148,19 +207,19 @@ function Campus() {
 
 const views = {
   hero: { viewBox: '0 0 1440 900', align: 'xMaxYMax' },
-  banner: { viewBox: '440 515 1000 345', align: 'xMaxYMax' },
+  banner: { viewBox: '0 112 1440 740', align: 'xMaxYMax' },
   footer: { viewBox: '0 440 1440 430', align: 'xMidYMax' },
-  gate: { viewBox: '560 40 700 830', align: 'xMidYMax' },
+  gate: { viewBox: '590 100 850 770', align: 'xMinYMax' },
 };
-/** Sky and campus. Fills its positioned parent. The hero fades into the page where the text stands. */
+/** Sky and campus. The banner shows the whole campus on its right side. Fills its positioned parent. The hero fades into the page where the text stands. */
 export function Scene({ className, variant = 'hero' }: { className?: string; variant?: keyof typeof views }) {
   const { viewBox, align } = views[variant];
   return (
     <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', variant !== 'hero' && 'bg-(image:--scene-sky)', className)}>
-      <svg viewBox={viewBox} preserveAspectRatio={`${align} slice`} className={cn('absolute right-0 bottom-0 w-full', variant === 'hero' ? 'h-[27rem] bg-(image:--scene-sky) sm:h-full' : 'h-full', variant === 'banner' && 'sm:w-2/3')}><Campus /></svg>
+      <svg viewBox={viewBox} preserveAspectRatio={`${align} slice`} className={cn('absolute right-0 bottom-0 w-full', variant === 'hero' ? 'h-[27rem] bg-(image:--scene-sky) sm:h-full' : 'h-full', variant === 'banner' && 'sm:w-auto')}><Campus /></svg>
       {variant === 'hero' && (
         <>
-          <div className="absolute inset-x-0 bottom-0 h-[27rem] bg-linear-to-b from-bg to-transparent to-45% sm:h-full sm:bg-linear-to-r sm:from-bg sm:from-8% sm:via-bg/82 sm:via-38% sm:to-72%" />
+          <div className="absolute inset-x-0 bottom-0 h-[27rem] bg-linear-to-b from-bg to-transparent to-45% sm:h-full sm:bg-linear-to-r sm:from-bg sm:from-8% sm:via-bg/80 sm:via-33% sm:to-58%" />
           <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-bg to-transparent sm:h-44" />
         </>
       )}

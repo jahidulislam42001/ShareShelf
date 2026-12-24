@@ -29,7 +29,7 @@ export function SceneBanner({ title, description, children, className }: { title
   return (
     <header className={cn('relative isolate mb-8 overflow-hidden rounded-3xl bg-panel text-on-panel', className)}>
       <Scene variant="banner" className="-z-20" />
-      <div className="absolute inset-0 -z-10 bg-linear-to-r from-panel/94 from-40% to-panel/60 sm:from-panel sm:from-33% sm:via-panel/70 sm:via-46% sm:to-transparent sm:to-62%" />
+      <div className="absolute inset-0 -z-10 bg-linear-to-r from-panel/94 from-40% to-panel/60 sm:from-panel sm:from-50% sm:via-panel/60 sm:via-62% sm:to-transparent sm:to-76%" />
       <div className="flex min-h-60 max-w-lg flex-col justify-center px-6 py-10 sm:min-h-68 sm:px-10">
         <h1 className="text-[clamp(2.1rem,4.4vw,3.3rem)]">{title}</h1>
         {description && <p className="mt-3 text-base leading-relaxed text-on-panel/80">{description}</p>}

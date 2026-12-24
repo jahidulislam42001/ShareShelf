@@ -38,7 +38,7 @@ export function AuthShell({ title, intro, headline, card = {}, staff, switchTo, 
       <aside aria-hidden className="relative isolate order-first h-52 overflow-hidden bg-panel text-on-panel lg:order-none lg:h-auto">
         <div className="absolute inset-0 lg:sticky lg:top-0 lg:h-svh lg:min-h-170 lg:overflow-hidden">
           <Scene className="-z-10 lg:bottom-32!" variant="gate" />
-          <div className="swing absolute top-0 left-1/2 -ml-43 hidden w-86 lg:block">
+          <div className="swing absolute top-0 left-1/2 -ml-43 xl:left-[62%] hidden w-86 lg:block">
             <div className="mx-auto h-[9vh] w-6.5 bg-[repeating-linear-gradient(180deg,#f54a00_0_10px,#ca3500_10px_20px)]" />
             <div className="relative z-10 mx-auto -mt-1 h-7 w-11 rounded-md border border-black/25 bg-linear-to-b from-[#e5e7ee] to-[#aab2c5]" />
             <StudentIdCard identity={card} status={staff ? 'STAFF' : null} className="-mt-2.5" />

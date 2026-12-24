@@ -22,17 +22,24 @@
   --c-on-panel: #0c0a09;
   --c-panel-card: rgba(255, 255, 255, 0.75);
   --panel-glow: linear-gradient(160deg, #fff7ed, #ffedd4 55%, #ffd6a8);
-  --scene-sky: linear-gradient(180deg, #a9d4f5 0%, #d3e8f7 28%, #ffe6cb 52%, #ffbf85 80%);
-  --scene-wall: #efe8dd;
+  --scene-sky: linear-gradient(180deg, #ffe6c8 0%, #ffd6a3 42%, #ffe3c4 72%, #fff3e4 100%);
+  --scene-wall: #ece7de;
   --scene-slab: #fffdf9;
-  --scene-rail: #d3cabd;
-  --scene-glass: #6f9dcb;
-  --scene-glass-2: #557fb0;
-  --scene-lit: #a9c9e8;
-  --scene-frame: #f7f3ec;
-  --scene-brick: #b84e2b;
-  --scene-brick-2: #d9805d;
-  --scene-far: #d9cfc4;
+  --scene-rail: #fdfbf7;
+  --scene-recess: #8d8882;
+  --scene-plain: #d6cfc3;
+  --scene-glass: #566b82;
+  --scene-curtain: #9fc0e4;
+  --scene-lit: #7c93ab;
+  --scene-frame: #2f3c4b;
+  --scene-hut: #d8d1c3;
+  --scene-line: #8d8882;
+  --scene-brick: #b0513c;
+  --scene-brick-2: #8a3425;
+  --scene-sign-wall: #57524f;
+  --scene-sign: #ff7a33;
+  --scene-sign-edge: #d94a12;
+  --scene-sign-glow: 0;
   --scene-tree: #5c9a45;
   --scene-tree-2: #7cb85e;
   --scene-tree-3: #3f7632;
@@ -44,8 +51,6 @@
   --scene-cloud: 0.95;
   --scene-star: 0;
   --scene-lamp: 0;
-  --scene-sun: #fff1c2;
-  --scene-glow: rgba(255, 250, 225, 0.45);
 }
 html.dark {
   color-scheme: dark;
@@ -67,16 +72,23 @@ html.dark {
   --c-panel-card: rgba(255, 255, 255, 0.06);
   --panel-glow: linear-gradient(160deg, #1c1917, #2b1a10 60%, #5a2508);
   --scene-sky: linear-gradient(180deg, #0a0d1a 0%, #0f1326 45%, #1a1520 75%, #2a1a14 100%);
-  --scene-wall: #241f1c;
+  --scene-wall: #2b2420;
   --scene-slab: #8a6f45;
-  --scene-rail: #38312c;
-  --scene-glass: #171b2a;
-  --scene-glass-2: #11131d;
+  --scene-rail: #3b332d;
+  --scene-recess: #14110f;
+  --scene-plain: #1f1a17;
+  --scene-glass: #171c2c;
+  --scene-curtain: #1f2a42;
   --scene-lit: #f2b75f;
-  --scene-frame: #2e2824;
+  --scene-frame: #46506a;
+  --scene-hut: #d9a757;
+  --scene-line: #8a6f45;
   --scene-brick: #5c2c1b;
-  --scene-brick-2: #7d4430;
-  --scene-far: #17141a;
+  --scene-brick-2: #8a4a33;
+  --scene-sign-wall: #14100e;
+  --scene-sign: #ffcf4a;
+  --scene-sign-edge: #f0380c;
+  --scene-sign-glow: 1;
   --scene-tree: #234d1c;
   --scene-tree-2: #2f6325;
   --scene-tree-3: #163412;
@@ -88,8 +100,6 @@ html.dark {
   --scene-cloud: 0.05;
   --scene-star: 0.8;
   --scene-lamp: 0.2;
-  --scene-sun: #f5f0e0;
-  --scene-glow: rgba(245, 240, 224, 0.06);
 }
 
 @theme inline {
