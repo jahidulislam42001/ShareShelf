@@ -65,6 +65,6 @@ describe('who sees a borrower’s student ID', () => {
 
   it('shows the owner the card on the loan page', async () => {
     renderApp(`/borrowings/${borrowingId(3)}`, 'farhan');
-    await waitFor(() => expect(screen.getByText('0119990001')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('011 999 0001')).toBeVisible());
   });
 });

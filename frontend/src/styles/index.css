@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/quicksand/index.css';
+@import '@fontsource/caveat/latin-500.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -166,8 +167,8 @@ html.dark {
 .orbit { animation: orbit 50s linear infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
 .cloud { animation: drift 16s ease-in-out infinite alternate; }
-@keyframes swing { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
-.swing { animation: swing 5s ease-in-out infinite alternate; transform-origin: 50% 0; }
+@keyframes swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.swing { animation: swing 2.2s ease-in-out infinite alternate; transform-origin: 50% 0; }
 @keyframes line-in { from { transform: translateY(105%); } to { transform: none; } }
 .hero-line { display: block; overflow: hidden; padding-bottom: 0.08em; }
 .hero-line > span { display: inline-block; animation: line-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }

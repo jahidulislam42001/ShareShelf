@@ -1,4 +1,3 @@
-import { UserRound } from 'lucide-react';
 import { LogoMark } from '@/shared/components/Brand';
 import { university } from '@/shared/config/university';
 import type { StudentIdentity } from '@/shared/types/domain';
@@ -6,29 +5,67 @@ import { cn } from '@/shared/utils/cn';
 
 interface Props { identity: Partial<StudentIdentity>; photoUrl?: string | null; status?: 'VERIFIED' | 'STAFF' | null; className?: string }
 
-/** A ShareShelf member card. It shows checked details, and is not a copy of the university's own card. */
+/** 0112430001 as it is printed on a card: 011 243 0001. */
+const spaced = (id: string) => id.replace(/^(\d{3})(\d{1,3})?(\d+)?$/, (_, a: string, b = '', c = '') => [a, b, c].filter(Boolean).join(' '));
+
+/** A plain portrait in shirt and tie, until there is a photo. */
+const Portrait = () => (
+  <svg viewBox="0 0 100 116" className="size-full">
+    <rect width="100" height="116" fill="#dfe6ec" />
+    <path d="M0 116V98q4-10 34-18h32q30 8 34 18v18z" fill="#1f3f8f" /><path d="m36 79 14 13 14-13 4 8-13 12-5-6-5 6-13-12z" fill="#2c51aa" /><path d="m46 92 4-2 4 2 3 24H43z" fill="#4a3a3c" />
+    <path d="M40 62h20v20L50 91 40 82z" fill="#c99a7c" /><ellipse cx="50" cy="46" rx="21" ry="25" fill="#dcb094" />
+    <path d="M27 46q-3-32 23-33 27 0 24 33l-4-3q1-13-7-17-14 6-29 1-4 5-3 16z" fill="#26211f" />
+  </svg>
+);
+
+/**
+ * A ShareShelf member card, laid out like the student cards of the university.
+ * It carries ShareShelf's own name and mark, so it can't pass for the official card.
+ * Sizes follow the width of the card, and it stays white in both themes, like a real one.
+ */
 export function StudentIdCard({ identity, photoUrl, status, className }: Props) {
-  const name = identity.fullName?.trim();
-  const digits = identity.studentId?.replace(/\D/g, '') || '0123456789';
-  const facts = [['Department', identity.department], ['Year', identity.academicYear], ['Student ID', identity.studentId]] as const;
+  const staff = status === 'STAFF', name = identity.fullName?.trim();
+  // A long department takes the whole row, and the university line makes room for it.
+  const long = (identity.department?.length ?? 0) > 34;
+  const fact = (label: string, value: string | undefined, empty: string, wide?: boolean) => (
+    <div className={cn('min-w-0', wide && 'col-span-2')}>
+      <dt className="text-[2.7cqw] leading-tight tracking-wide text-[#c2401c] uppercase">{label}</dt>
+      <dd className={cn('text-[3.7cqw] leading-[1.12] font-bold wrap-anywhere', value ? 'text-[#33373d]' : 'text-[#6f757c]')}>{value || empty}</dd>
+    </div>
+  );
   return (
-    <div className={cn('relative overflow-hidden rounded-2xl border-2 border-brand/70 bg-surface text-text shadow-[0_28px_60px_-22px_rgba(28,25,23,0.55)]', className)}>
-      <div className="flex items-center gap-2.5 bg-ink px-5 py-3 text-white dark:bg-surface-2">
-        <LogoMark className="size-8" /><span className="leading-tight"><span className="block text-[15px] font-bold tracking-tight">ShareShelf</span><span className="block text-[11px] text-white/75">{status === 'STAFF' ? 'Staff member' : `${university.shortName} student member`}</span></span>
-      </div>
-      <div className="flex gap-4 px-5 pt-5">
-        <div className="grid h-28 w-23 shrink-0 place-items-center overflow-hidden rounded-xl bg-brand/10 text-5xl font-extrabold text-accent">
-          {photoUrl ? <img src={photoUrl} alt="" className="size-full object-cover" /> : name ? name.charAt(0).toUpperCase() : <UserRound size={44} strokeWidth={1.5} />}
+    <div className={cn('@container', className)}>
+      <div className="relative flex aspect-[1.6] flex-col overflow-hidden rounded-[3cqw] bg-linear-to-br from-[#fbfcfd] to-[#e6ebef] font-[Arial,Helvetica,sans-serif] text-[#33373d] shadow-[0_18px_40px_-18px_rgba(28,25,23,0.5)]">
+        <div className="flex min-h-0 flex-1 px-[5.5cqw] pt-[3cqw]">
+          <div className="flex min-w-0 flex-1 flex-col pr-[3cqw]">
+            <div className="flex items-center gap-[2.5cqw]">
+              <LogoMark className="size-[14cqw] shrink-0 [--color-brand:#c2401c]" />
+              <span className="font-extrabold">
+                <span className="block text-[6.8cqw] leading-[0.95] tracking-tight">SHARESHELF</span>
+                <span className="block text-[3.6cqw] leading-[1.15]">{staff ? 'STAFF MEMBER' : `${university.shortName} STUDENT MEMBER`}</span>
+              </span>
+            </div>
+            <dl className="mt-[3cqw] grid grid-cols-[1.35fr_1fr] gap-x-[2cqw] gap-y-[1.6cqw]">
+              {fact(staff ? 'Name' : 'Student name', name, 'Your name', true)}
+              {staff ? fact('Role', undefined, 'Checks IDs and settles disputes', true) : <>
+                {fact('Department', identity.department, 'Your department', long)}
+                {fact('Year', identity.academicYear, 'Your year')}
+                {!long && fact('University', university.shortName, '')}
+                {fact('Status', status === 'VERIFIED' ? 'Verified' : 'Not verified', '')}
+              </>}
+            </dl>
+          </div>
+          <div className="flex w-[25cqw] shrink-0 flex-col items-center">
+            <p className="text-[3.2cqw] font-bold tracking-wide">{staff ? 'STAFF' : 'STUDENT'}</p>
+            <div className="mt-[1.5cqw] aspect-[0.88] w-[23.5cqw] overflow-hidden rounded-[2cqw]">{photoUrl ? <img src={photoUrl} alt="" className="size-full object-cover" /> : <Portrait />}</div>
+            <p className="mt-auto h-[5cqw] w-[29cqw] truncate px-[0.5cqw] text-center font-[Caveat,cursive] text-[4.6cqw] leading-none text-[#1c1d22]">{name}</p>
+            <p className="mb-[1.2cqw] text-[2.5cqw] leading-tight font-bold whitespace-nowrap">Holder’s signature</p>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <p className={cn('text-[21px] leading-tight font-bold tracking-tight wrap-anywhere', !name && 'text-muted')}>{name || 'Your name'}</p>
-          {status !== 'STAFF' && <dl className="mt-3 space-y-1.5 text-[13px] leading-snug">{facts.map(([label, value]) => <div key={label}><dt className="sr-only">{label}</dt><dd className={value ? 'font-medium' : 'text-muted'}>{value || label}</dd></div>)}</dl>}
-          {status === 'STAFF' && <p className="mt-3 text-[13px] text-muted">Checks student IDs and settles disputes.</p>}
+        <div className="flex h-[10.5cqw] shrink-0 items-center justify-between bg-[#c8462c] px-[5.5cqw] font-bold text-white">
+          <span className="text-[3.8cqw] whitespace-nowrap">{staff ? 'STAFF ACCESS' : <>STUDENT ID: <span className="ml-[1cqw]">{spaced(identity.studentId?.trim() || '0110000000')}</span></>}</span>
+          <span className="text-[3cqw]">ShareShelf</span>
         </div>
-      </div>
-      <div className="mt-5 flex items-end justify-between gap-4 border-t border-dashed border-border px-5 py-4">
-        <span aria-hidden className="flex h-9 items-stretch gap-[2px]">{[...digits, ...digits.slice(0, 8)].map((d, i) => <span key={i} className="bg-text" style={{ width: 1 + (Number(d) % 4) }} />)}</span>
-        {status === 'VERIFIED' ? <span className="-rotate-6 rounded-md border-2 border-success px-2.5 py-1 text-[13px] font-extrabold text-success">Verified</span> : <span className="text-[13px] text-muted">{status === 'STAFF' ? 'Staff access' : 'Not verified yet'}</span>}
       </div>
     </div>
   );

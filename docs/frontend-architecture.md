@@ -34,7 +34,7 @@ The token is kept for the browser tab, or longer when the person chooses “Reme
 
 ## Styling
 
-Colours, fonts and illustration tones are CSS variables in `styles/index.css`, with a second set for the dark theme. Items without a photo get a drawing chosen by category. The only typeface is Quicksand. The orange itself (`brand`) is for large text, icons and lines, `accent` is the darker step for small text, and `cta` fills buttons. `shared/components/Scene.tsx` draws the UIU campus used in the hero, page headers, login and footer.
+Colours, fonts and illustration tones are CSS variables in `styles/index.css`, with a second set for the dark theme. Items without a photo get a drawing chosen by category. The typeface is Quicksand. The student card uses Arial with a Caveat signature, like a printed card. The orange itself (`brand`) is for large text, icons and lines, `accent` is the darker step for small text, and `cta` fills buttons. `shared/components/Scene.tsx` draws the UIU campus used in the hero, page headers, login and footer.
 
 The university's name, email domain and ID format are in `shared/config/university.ts`. Checking student IDs is in `features/student`.
 

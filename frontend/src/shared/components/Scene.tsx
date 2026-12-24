@@ -165,7 +165,7 @@ const near: Face = { top: [1348, 1500], base: [1380, 1560], y: 118, slope: -20 }
 /** Lower wings on the left, which the hero text covers. */
 const wings: Face[] = [{ top: [8, 116], base: [0, 114], y: 530 }, { top: [122, 262], base: [116, 262], y: 480 }, { top: [316, 474], base: [314, 468], y: 500 }];
 
-function Campus() {
+function Campus({ clear }: { clear?: boolean }) {
   const brick = useId(), halo = useId();
   return (
     <>
@@ -191,7 +191,7 @@ function Campus() {
       <path d={`M0 ${GROUND + 34}h1440v80H0z`} fill={fill('road')} />
       <Lamp x={480} /><Lamp x={775} />
       <Bus x={1128} />
-      <Stall x={820} />
+      <g className={clear ? 'lg:hidden' : undefined}><Stall x={820} /></g>
       <Tree x={1420} y={GROUND + 60} s={0.9} />
       <rect width="1440" height="900" style={{ opacity: fill('shade') }} fill="#0c0a09" />
       <Letters halo={halo} />
@@ -211,12 +211,13 @@ const views = {
   footer: { viewBox: '0 440 1440 430', align: 'xMidYMax' },
   gate: { viewBox: '590 100 850 770', align: 'xMinYMax' },
 };
-/** Sky and campus. The banner shows the whole campus on its right side. Fills its positioned parent. The hero fades into the page where the text stands. */
+/** Sky and campus. The banner shows the whole campus on its right side.
+    At the gate the stall steps aside on wide screens, where the student card hangs. Fills its positioned parent. The hero fades into the page where the text stands. */
 export function Scene({ className, variant = 'hero' }: { className?: string; variant?: keyof typeof views }) {
   const { viewBox, align } = views[variant];
   return (
     <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', variant !== 'hero' && 'bg-(image:--scene-sky)', className)}>
-      <svg viewBox={viewBox} preserveAspectRatio={`${align} slice`} className={cn('absolute right-0 bottom-0 w-full', variant === 'hero' ? 'h-[27rem] bg-(image:--scene-sky) sm:h-full' : 'h-full', variant === 'banner' && 'sm:w-auto')}><Campus /></svg>
+      <svg viewBox={viewBox} preserveAspectRatio={`${align} slice`} className={cn('absolute right-0 bottom-0 w-full', variant === 'hero' ? 'h-[27rem] bg-(image:--scene-sky) sm:h-full' : 'h-full', variant === 'banner' && 'sm:w-auto')}><Campus clear={variant === 'gate'} /></svg>
       {variant === 'hero' && (
         <>
           <div className="absolute inset-x-0 bottom-0 h-[27rem] bg-linear-to-b from-bg to-transparent to-45% sm:h-full sm:bg-linear-to-r sm:from-bg sm:from-8% sm:via-bg/80 sm:via-33% sm:to-58%" />
