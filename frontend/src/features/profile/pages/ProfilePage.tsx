@@ -51,7 +51,7 @@ function Details() {
   return (
     <Card>
       <div className="mb-7 flex items-center gap-5"><Avatar name={user.fullName} url={user.avatarUrl} size="lg" />
-        <label className="inline-flex h-9 cursor-pointer items-center rounded-full border border-border px-4 text-[13px] font-semibold hover:border-gold has-focus-visible:outline-2 has-focus-visible:outline-gold">{avatar.isPending ? 'Uploading' : 'Change photo'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={(e) => choose(e.target.files?.[0])} /></label></div>
+        <label className="inline-flex h-9 cursor-pointer items-center rounded-xl border border-border px-4 text-[13px] font-semibold hover:border-gold has-focus-visible:outline-2 has-focus-visible:outline-gold">{avatar.isPending ? 'Uploading' : 'Change photo'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={(e) => choose(e.target.files?.[0])} /></label></div>
       <form noValidate className="space-y-5" onSubmit={handleSubmit((v) => update.mutate(v, { onError: (e) => applyFieldErrors(e, setError, ['fullName', 'bio', 'phone']) }))}>
         <TextField label="Full name" error={errors.fullName?.message} {...register('fullName')} />
         <TextAreaField label="About you" optional rows={3} hint="Shown on your public profile." error={errors.bio?.message} {...register('bio')} />
@@ -76,7 +76,7 @@ function Communities() {
       <Card>
         <CardTitle action={<ButtonLink to="/communities" variant="outline" size="sm">Find communities</ButtonLink>}>Your communities</CardTitle>
         <ul className="divide-y divide-border">{user.memberships.map((m) => (
-          <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><Link to={`/communities/${m.area.id}`} className="font-serif text-lg hover:text-accent">{m.area.name}</Link>
+          <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><Link to={`/communities/${m.area.id}`} className="font-semibold text-lg hover:text-accent">{m.area.name}</Link>
             <MembershipActions community={{ id: m.area.id, name: m.area.name, joinPolicy: 'APPROVAL_REQUIRED', myMembership: { status: m.status, type: m.type } }} /></li>
         ))}</ul>
         {user.memberships.length === 0 && <p className="text-muted">You haven’t joined a community yet.</p>}

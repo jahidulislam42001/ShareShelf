@@ -19,8 +19,8 @@ export function PrivacySection() {
           <House x="192" y="192" width="56" height="56" color="#f59e0b" strokeWidth={1.6} />
         </svg>
         <div className="reveal">
-          <h2 className="text-[clamp(2.2rem,4vw,3.2rem)]">Your home address <em className="text-gold">stays yours.</em></h2>
-          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-white/70">Sharing with neighbours should never mean telling strangers where you live. ShareShelf is built around that.</p>
+          <h2 className="text-[clamp(2rem,4vw,3rem)]">Your home address <span className="text-sweep-light">stays yours.</span></h2>
+          <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-white/70">Lending to neighbours should never mean telling strangers where you live. ShareShelf is built around that.</p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {points.map((p) => <div key={p.title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-5"><span className="text-gold">{p.icon}</span><p className="mt-3 font-medium">{p.title}</p><p className="mt-1.5 text-sm leading-relaxed text-white/65">{p.text}</p></div>)}
           </div>

@@ -86,6 +86,15 @@ export interface CurrentUser extends UserRef {
   createdAt: Instant;
 }
 
+/** Counted from loans that were handed over. `expected` covers approved loans that haven't started. */
+export interface MoneySummary {
+  earned: number;
+  expected: number;
+  spent: number;
+  /** What the borrowed items cost to buy, minus what was paid to borrow them. */
+  saved: number;
+}
+
 /** What other people can see. Has no email, phone or address by design. */
 export interface PublicProfile extends UserRef {
   bio: string;
@@ -130,6 +139,10 @@ export interface ItemSummary {
   ownerRating: number | null;
   coverImageUrl: string | null;
   maxBorrowDays: number;
+  /** In whole taka, set by the owner. */
+  pricePerDay: number;
+  /** What the item costs to buy, if the owner told us. */
+  purchasePrice: number | null;
   /** False while someone currently has the item. */
   availableToday: boolean;
   proximity: Proximity;
@@ -144,6 +157,11 @@ export interface ItemDetail extends ItemSummary {
   visibility: ItemVisibility;
   visibleAreas: AreaRef[];
   images: ItemImage[];
+}
+
+/** A listing as its owner sees it. */
+export interface MyItem extends ItemSummary {
+  earned: number;
 }
 
 export type PeriodKind = 'RESERVED' | 'BORROWED' | 'UNAVAILABLE';
@@ -201,6 +219,9 @@ export interface BorrowingSummary {
   returnDate: LocalDate;
   status: BorrowingStatus;
   overdue: boolean;
+  /** The daily price when the request was sent. Later price changes don't affect it. */
+  pricePerDay: number;
+  totalPrice: number;
   createdAt: Instant;
 }
 

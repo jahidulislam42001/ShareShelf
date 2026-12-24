@@ -18,6 +18,8 @@ import type { ItemDetail } from '@/shared/types/domain';
 import { cn } from '@/shared/utils/cn';
 import { plural } from '@/shared/utils/plural';
 import { SaveButton } from '../components/ItemCard';
+import { PricePanel } from '../components/PricePanel';
+import { formatMoney } from '@/shared/lib/money';
 import { useItem } from '../hooks/useItems';
 
 export default function ItemPage() {
@@ -55,6 +57,7 @@ function ItemView({ item }: { item: ItemDetail }) {
           <Link to={`/communities/${item.area.id}`} className="flex items-center gap-1.5 hover:text-accent"><MapPin size={15} className="text-accent" />{item.area.name}</Link>
           {item.status !== 'AVAILABLE' ? <ListingBadge status={item.status} /> : item.availableToday ? <Badge tone="success">Available today</Badge> : <Badge>Out right now</Badge>}
         </div>
+        <p className="mt-4 text-2xl font-bold lg:hidden">{formatMoney(item.pricePerDay)}<span className="text-base font-normal text-muted"> a day</span></p>
         <p className="mt-6 text-[17px] leading-relaxed whitespace-pre-line">{item.description}</p>
         <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-6 text-[15px] sm:grid-cols-4">{facts.map(([k, v]) => <div key={k}><dt className="text-[13px] text-muted">{k}</dt><dd className="mt-1 font-medium">{v}</dd></div>)}</dl>
         {item.instructions && <section className="mt-8"><h2 className="text-2xl">Before you borrow</h2><p className="mt-3 leading-relaxed whitespace-pre-line text-muted">{item.instructions}</p></section>}
@@ -65,12 +68,12 @@ function ItemView({ item }: { item: ItemDetail }) {
         {user && !mine && <Button variant="ghost" size="sm" className="mt-4" icon={<Flag size={15} />} onClick={() => setReporting(true)}>Report this listing</Button>}
       </div>
       <div className="lg:sticky lg:top-24">
-        {mine ? <div className="space-y-5"><ButtonLink to={`/items/${item.id}/edit`} variant="outline" className="w-full"><Pencil size={16} />Edit listing</ButtonLink><ClosedDates itemId={item.id} /></div> : (
+        {mine ? <div className="space-y-5"><Card><PricePanel item={item} /><p className="-mt-1 text-sm text-muted">Requests already sent keep the price they were sent with.</p></Card><ButtonLink to={`/items/${item.id}/edit`} variant="outline" className="w-full"><Pencil size={16} />Edit listing</ButtonLink><ClosedDates itemId={item.id} /></div> : (
           <Card>
-            <h2 className="mb-5 text-2xl">Borrow this item</h2>
+            <PricePanel item={item} />
             {item.status !== 'AVAILABLE' ? <p className="text-muted">The owner isn’t lending this right now. Save it and we’ll tell you when it’s back.</p>
               : user ? <RequestForm item={item} />
-              : <div className="space-y-5"><p className="text-[15px] text-muted">Log in to see free dates and send a request.</p><ButtonLink to="/login" state={{ from: `/items/${item.id}` }} className="w-full">Log in to borrow</ButtonLink></div>}
+              : <div className="space-y-5"><p className="text-[15px] text-muted">Log in to see open dates and send a request.</p><ButtonLink to="/login" state={{ from: `/items/${item.id}` }} className="w-full">Log in to borrow</ButtonLink></div>}
           </Card>
         )}
       </div>

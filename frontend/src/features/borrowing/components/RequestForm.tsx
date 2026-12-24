@@ -7,6 +7,7 @@ import { Button } from '@/shared/components/Button';
 import { TextAreaField } from '@/shared/components/Field';
 import { ErrorState, FormError, Skeleton } from '@/shared/components/States';
 import { formatRange, inclusiveDays } from '@/shared/lib/dates';
+import { formatMoney, rentalTotal } from '@/shared/lib/money';
 import type { Availability, ItemDetail } from '@/shared/types/domain';
 import { plural } from '@/shared/utils/plural';
 import { useRequestItem } from '../hooks/useBorrowing';
@@ -30,12 +31,15 @@ function LoadedForm({ item, availability }: { item: ItemDetail; availability: Av
   return (
     <form noValidate className="space-y-5" onSubmit={handleSubmit((body) => request.mutate(body))}>
       <AvailabilityCalendar periods={availability.periods} start={startDate} end={returnDate} maxDays={availability.maxBorrowDays} onChange={setRange} />
-      {startDate && returnDate && <p className="rounded-xl bg-surface-2 px-4 py-3 text-sm"><strong className="font-medium">{formatRange(startDate, returnDate)}</strong>, {plural(inclusiveDays(startDate, returnDate), 'day')}</p>}
+      {startDate && returnDate && <div aria-live="polite" className="rounded-xl bg-surface-2 px-4 py-3.5 text-sm">
+        <p className="font-medium">{formatRange(startDate, returnDate)}</p>
+        <p className="mt-2 flex items-baseline justify-between gap-3 text-muted">{formatMoney(item.pricePerDay)} × {plural(inclusiveDays(startDate, returnDate), 'day')}<span className="text-xl font-bold text-text">{formatMoney(rentalTotal(item.pricePerDay, startDate, returnDate))}</span></p>
+      </div>}
       {dateError && <p role="alert" className="text-[13px] text-danger">{dateError}</p>}
       <TextAreaField label="Message to the owner" rows={3} placeholder="What do you need it for?" error={errors.message?.message} {...register('message')} />
       <FormError error={request.error} />
       <Button type="submit" className="w-full" loading={request.isPending}>Request to borrow</Button>
-      <p className="text-center text-[13px] text-muted">Free. The owner decides, and nothing is final until they approve.</p>
+      <p className="text-center text-[13px] text-muted">You pay nothing now. The owner decides first, and you pay them when you collect the item.</p>
     </form>
   );
 }

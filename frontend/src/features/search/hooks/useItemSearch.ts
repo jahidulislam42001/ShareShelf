@@ -15,8 +15,8 @@ export function useSearchFilters() {
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => ({
     q: params.get('q') ?? '', categoryId: params.getAll('category'), condition: params.getAll('condition').filter((c): c is ItemCondition => CONDITIONS.includes(c as ItemCondition)),
-    areaId: params.get('area') ?? '', available: params.get('available') === 'true', scope: pick<SearchScope>(params.get('scope'), ['ALL', 'PRIMARY', 'NEARBY'], 'ALL'),
-    sort: pick<SearchSort>(params.get('sort'), ['NEAREST', 'NEWEST', 'POPULAR'], 'NEAREST'), page: Math.max(0, (Number(params.get('page')) || 1) - 1),
+    areaId: params.get('area') ?? '', maxPrice: Math.max(0, Math.round(Number(params.get('max')) || 0)), available: params.get('available') === 'true', scope: pick<SearchScope>(params.get('scope'), ['ALL', 'PRIMARY', 'NEARBY'], 'ALL'),
+    sort: pick<SearchSort>(params.get('sort'), ['NEAREST', 'NEWEST', 'POPULAR', 'PRICE'], 'NEAREST'), page: Math.max(0, (Number(params.get('page')) || 1) - 1),
   }), [params]);
   /** Changing any filter goes back to the first page. */
   const update = useCallback((changes: Record<string, string | string[] | null>) => setParams((current) => {
@@ -29,6 +29,6 @@ export function useSearchFilters() {
     return next;
   }, { replace: !('page' in changes) }), [setParams]);
   const clear = useCallback(() => setParams({}), [setParams]);
-  const activeCount = filters.categoryId.length + filters.condition.length + Number(!!filters.areaId) + Number(filters.available) + Number(filters.scope !== 'ALL');
+  const activeCount = filters.categoryId.length + filters.condition.length + Number(!!filters.areaId) + Number(!!filters.maxPrice) + Number(filters.available) + Number(filters.scope !== 'ALL');
   return { filters, update, clear, activeCount };
 }

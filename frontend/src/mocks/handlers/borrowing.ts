@@ -40,7 +40,7 @@ route('POST', '/items/:id/requests', ({ user, params, body }) => {
   if (hasConflict(item.id, startDate, returnDate)) throw conflict('DATE_CONFLICT', 'Someone already has these dates. Choose different ones.');
   if (db.borrowings.some((b) => b.itemId === item.id && b.borrowerId === user.id && b.status === 'PENDING')) throw conflict('DUPLICATE_REQUEST', 'You already have a request waiting for this item.');
   const row: BorrowingRow = {
-    id: newId(), itemId: item.id, borrowerId: user.id, ownerId: item.ownerId, startDate, returnDate, status: 'PENDING', message: text(body, 'message', { max: 500, label: 'A message' }),
+    id: newId(), itemId: item.id, borrowerId: user.id, ownerId: item.ownerId, startDate, returnDate, pricePerDay: item.pricePerDay, status: 'PENDING', message: text(body, 'message', { max: 500, label: 'A message' }),
     rejectionReason: null, disputeReason: null, handover: null, events: [], createdAt: now(),
   };
   log(row, user, 'REQUESTED', 'Sent a borrowing request');

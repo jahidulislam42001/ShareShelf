@@ -1,4 +1,5 @@
 import { formatDate } from '@/shared/lib/dates';
+import { formatMoney } from '@/shared/lib/money';
 import type { BorrowingDetail } from '@/shared/types/domain';
 import type { SimpleAction } from '../api/borrowingApi';
 
@@ -9,10 +10,11 @@ export interface NextStep { title: string; text: string; primary?: Step; others:
 export function nextStep(b: BorrowingDetail, userId: string): NextStep {
   const owner = b.owner.id === userId;
   const other = owner ? b.borrower.fullName : b.owner.fullName;
+  const total = formatMoney(b.totalPrice);
   const due = formatDate(b.returnDate);
   switch (b.status) {
     case 'PENDING':
-      return owner ? { title: `${other} would like to borrow this`, text: 'Approving holds these dates in your calendar.', primary: 'approve', others: ['reject'] }
+      return owner ? { title: `${other} would like to borrow this`, text: `Approving holds these dates in your calendar. You earn ${total}.`, primary: 'approve', others: ['reject'] }
         : { title: `Waiting for ${other}`, text: 'We’ll tell you as soon as they answer.', others: ['cancel'] };
     case 'APPROVED':
       return { title: 'Plan the handover', text: `Suggest a public place and a time. ${other} can accept it or suggest another.`, primary: 'plan-handover', others: owner ? ['condition-handover', 'cancel'] : ['cancel'] };
@@ -23,8 +25,8 @@ export function nextStep(b: BorrowingDetail, userId: string): NextStep {
           : { title: `${other} suggested a handover`, text: 'Accept it, or suggest something that suits you better.', primary: 'accept-handover', others: ['replan-handover', 'cancel'] };
       }
       if (!plan.ownerConfirmedAt) {
-        return owner ? { title: 'Ready for the handover', text: `Record the condition, meet ${other}, then confirm once they have the item.`, primary: 'confirm-handover', others: ['condition-handover', 'replan-handover', 'cancel'] }
-          : { title: 'Ready for the handover', text: `Meet ${other} as planned. They confirm first, then you.`, others: ['replan-handover', 'cancel'] };
+        return owner ? { title: 'Ready for the handover', text: `Record the condition, meet ${other} and collect ${total}. Confirm once they have the item.`, primary: 'confirm-handover', others: ['condition-handover', 'replan-handover', 'cancel'] }
+          : { title: 'Ready for the handover', text: `Meet ${other} as planned and pay them ${total}. They confirm first, then you.`, others: ['replan-handover', 'cancel'] };
       }
       return owner ? { title: `Waiting for ${other} to confirm`, text: 'The loan starts when they confirm they have the item.', others: ['dispute'] }
         : { title: 'Do you have the item?', text: 'Check it against the condition report before you confirm.', primary: 'confirm-receipt', others: ['dispute'] };

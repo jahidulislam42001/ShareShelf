@@ -35,6 +35,19 @@ describe('search and filters', () => {
     expect(await screen.findByText(/^\d+ items$/)).toBeVisible();
   });
 
+  it('filters and sorts by price', async () => {
+    const { user, router } = renderApp('/browse');
+    await screen.findByText(/^\d+ items$/);
+    await user.selectOptions(screen.getByLabelText('Price'), '50');
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'PRICE');
+    await waitFor(() => {
+      const prices = screen.getAllByText(/^৳\d+/).map((e) => parseInt((e.textContent ?? '').slice(1), 10));
+      expect(Math.max(...prices)).toBeLessThanOrEqual(50);
+      expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    });
+    expect(router.state.location.search).toContain('max=50');
+  });
+
   it('moves between pages', async () => {
     const { user, router } = renderApp('/browse');
     await screen.findByText(/^\d+ items$/);

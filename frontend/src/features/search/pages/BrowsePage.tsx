@@ -4,7 +4,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ItemGrid } from '@/features/items/components/ItemCard';
 import { Button, ButtonLink } from '@/shared/components/Button';
 import { toolbarInputClass } from '@/shared/components/Field';
-import { PageHeader } from '@/shared/components/Layout';
+import { SceneBanner } from '@/shared/components/Layout';
 import { Modal } from '@/shared/components/Modal';
 import { Pagination } from '@/shared/components/Pagination';
 import { EmptyState, LoadingBlock, QueryView } from '@/shared/components/States';
@@ -24,18 +24,18 @@ export default function BrowsePage() {
   const [showFilters, setShowFilters] = useState(false);
   const debounced = useDebounced(text.trim());
   useEffect(() => { if (debounced !== filters.q) update({ q: debounced }); }, [debounced]); // eslint-disable-line react-hooks/exhaustive-deps -- only typing drives the URL here
-  const results = useItemSearch({ ...filters, areaId: filters.areaId || undefined, available: filters.available || undefined, q: filters.q || undefined });
+  const results = useItemSearch({ ...filters, areaId: filters.areaId || undefined, available: filters.available || undefined, maxPrice: filters.maxPrice || undefined, q: filters.q || undefined });
   const changePage = (page: number) => { update({ page: page ? String(page + 1) : null }); window.scrollTo({ top: 0 }); };
   return (
     <>
-      <PageHeader title={user?.primaryArea ? `Around ${user.primaryArea.name}` : 'Browse items'} description={user ? 'Your community comes first, then nearby areas.' : 'You’re seeing items shared with the whole city. Join to see what your own neighbourhood shares.'} />
+      <SceneBanner title={user?.primaryArea ? `Around ${user.primaryArea.name}` : 'Browse items'} description={user ? 'Borrow for a few days instead of buying. Your community comes first, then nearby areas.' : 'Borrow for a few days instead of buying. Join to see everything your own neighbourhood lends.'} />
       <div className="mb-8 flex flex-wrap gap-3">
         <div className="relative min-w-60 flex-1">
           <Search size={18} className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search items" placeholder="Try calculator, tent or drill" className={cn(toolbarInputClass, 'w-full pl-11')} />
         </div>
         <select aria-label="Sort by" value={filters.sort} onChange={(e) => update({ sort: e.target.value })} className={cn(toolbarInputClass, 'pr-8')}>
-          <option value="NEAREST">Nearest first</option><option value="NEWEST">Newest first</option><option value="POPULAR">Most requested</option>
+          <option value="NEAREST">Nearest first</option><option value="PRICE">Lowest price</option><option value="NEWEST">Newest first</option><option value="POPULAR">Most requested</option>
         </select>
         <Button variant="outline" className="h-12 lg:hidden" icon={<SlidersHorizontal size={16} />} onClick={() => setShowFilters(true)}>Filters{activeCount > 0 && ` (${activeCount})`}</Button>
       </div>

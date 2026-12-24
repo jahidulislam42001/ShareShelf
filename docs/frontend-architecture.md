@@ -34,7 +34,9 @@ The token is kept for the browser tab, or longer when the person chooses “Reme
 
 ## Styling
 
-Colours, fonts and illustration tones are CSS variables in `styles/index.css`, with a second set for the dark theme. Items without a photo get a drawing chosen by category.
+Colours, fonts and illustration tones are CSS variables in `styles/index.css`, with a second set for the dark theme. Items without a photo get a drawing chosen by category. The only typeface is Inter. `shared/components/Scene.tsx` draws the street used in the hero, page headers, login and footer.
+
+Prices are formatted in `shared/lib/money.ts`. How people pay is explained in `features/borrowing/components/PaymentCard.tsx`, with short reminders in `PricePanel`, `RequestForm` and `lib/nextStep.ts`.
 
 ## Tests
 

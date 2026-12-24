@@ -14,7 +14,7 @@ export function ReviewList({ userId }: { userId: string }) {
         <><ul className="divide-y divide-border">{data.content.map((r) => (
           <li key={r.id} className="py-5 first:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-2"><Link to={`/users/${r.author.id}`} className="font-medium hover:text-accent">{r.author.fullName}</Link><Rating value={r.overall} /></div>
-            {r.comment && <p className="mt-2 font-serif text-lg leading-relaxed">“{r.comment}”</p>}
+            {r.comment && <p className="mt-2 font-semibold text-lg leading-relaxed">“{r.comment}”</p>}
             <p className="mt-2 text-[13px] text-muted">{r.reviewedAs === 'OWNER' ? 'As the owner of' : 'As the borrower of'} {r.itemTitle}, {formatInstantDate(r.createdAt)}. Reliability {r.reliability}, communication {r.communication}, care {r.itemCondition}.</p>
           </li>
         ))}</ul><Pagination page={data} onChange={setPage} /></>

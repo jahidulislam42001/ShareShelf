@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAreas } from '@/features/areas/hooks/useAreas';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { toolbarInputClass } from '@/shared/components/Field';
-import { PageHeader } from '@/shared/components/Layout';
+import { SceneBanner } from '@/shared/components/Layout';
 import { Pagination } from '@/shared/components/Pagination';
 import { EmptyState, LoadingBlock, QueryView } from '@/shared/components/States';
 import { Tabs } from '@/shared/components/Tabs';
@@ -40,7 +40,7 @@ export default function CommunitiesPage() {
   const cities = (areas.data ?? []).filter((a) => a.type === 'CITY' || (a.type === 'RESIDENTIAL_AREA' && a.childCount > 0));
   return (
     <>
-      <PageHeader title="Communities" description="A community is a neighbourhood or residential area. Join the ones you’re part of to see and share items there." />
+      <SceneBanner title="Communities" description="A community is a neighbourhood or residential area. Join the ones you’re part of to see and share items there." />
       {user?.primaryArea && <Tabs label="Which communities" value={view} onChange={(v) => { setView(v); setPage(0); }} items={[{ value: 'all', label: 'All communities' }, { value: 'nearby', label: `Near ${user.primaryArea.name}` }]} />}
       <div className="mb-8 flex flex-wrap gap-3">
         <div className="relative min-w-60 flex-1"><Search size={18} className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" />

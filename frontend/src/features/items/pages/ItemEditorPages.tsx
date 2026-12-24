@@ -9,7 +9,7 @@ import { useItem } from '../hooks/useItems';
 
 export function NewItemPage() {
   useDocumentTitle('List an item');
-  return <div className="mx-auto max-w-3xl"><PageHeader title="List an item" description="Lending on ShareShelf is always free. You approve every request." /><ItemEditor /></div>;
+  return <div className="mx-auto max-w-3xl"><PageHeader title="List an item" description="You set the price and approve every request. Borrowers pay you directly." /><ItemEditor /></div>;
 }
 export function EditItemPage() {
   useDocumentTitle('Edit listing');

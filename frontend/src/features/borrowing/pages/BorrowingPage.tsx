@@ -19,6 +19,7 @@ import type { BorrowingDetail } from '@/shared/types/domain';
 import { plural } from '@/shared/utils/plural';
 import type { SimpleAction } from '../api/borrowingApi';
 import { ConditionReportDialog, ConditionReports } from '../components/ConditionReports';
+import { PaymentCard } from '../components/PaymentCard';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { useBorrowing, useBorrowingAction, useDispute, useRejectRequest } from '../hooks/useBorrowing';
 import { nextStep, type Step } from '../lib/nextStep';
@@ -71,6 +72,7 @@ function BorrowingView({ borrowing: b }: { borrowing: BorrowingDetail }) {
           <ConditionReports borrowingId={b.id} />
         </div>
         <div className="space-y-6">
+          <PaymentCard borrowing={b} userId={user.id} />
           {(participant ? [other] : [b.owner, b.borrower]).map((person) => (
             <Card key={person.id}>
               <Link to={`/users/${person.id}`} className="flex items-center gap-4 hover:text-accent"><Avatar name={person.fullName} url={person.avatarUrl} /><span><span className="block font-medium">{person.fullName}</span><span className="block text-sm text-muted">{person.id === b.owner.id ? 'Owner' : 'Borrower'}</span></span></Link>

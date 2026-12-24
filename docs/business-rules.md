@@ -22,6 +22,14 @@ The frontend gives early feedback on these rules. The server has to enforce all 
 - Visitors see only items shared with the entire city.
 - Up to 6 photos, JPEG, PNG or WebP, 5 MB each.
 
+## Prices
+- The owner sets a price per day, a whole number of taka from 1 to 100,000. The price of a new one is optional and only shown to compare.
+- The total is the price per day times the number of days, counting the first and the last day.
+- A request keeps the price it was sent with, even if the owner changes the listing later.
+- The borrower pays the owner directly at the handover. The site takes no payment, deposit or commission.
+- Money counts as earned and spent once the borrower confirms receiving the item. Cancelled borrowings never count.
+- Money saved is the price of a new one minus what was paid, for items that have that price.
+
 ## Borrowing
 
 | From | Step | Who | To |

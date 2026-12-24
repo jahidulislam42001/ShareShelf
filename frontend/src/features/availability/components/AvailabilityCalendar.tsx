@@ -23,12 +23,12 @@ export function AvailabilityCalendar({ periods, start, end, maxDays, onChange }:
   const unreachable = (d: LocalDate) => picking && d > start && ((maxDays !== undefined && d > addDays(start, maxDays - 1)) || periods.some((p) => rangesOverlap(p.startDate, p.endDate, start, d)));
   const pick = (d: LocalDate) => (picking && d >= start ? onChange(start, d) : onChange(d, ''));
   const move = (by: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + by, 1));
-  const arrow = 'grid size-9 place-items-center rounded-full border border-border hover:border-gold disabled:opacity-30';
+  const arrow = 'grid size-9 place-items-center rounded-xl border border-border hover:border-gold disabled:opacity-30';
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
         <button type="button" aria-label="Previous month" className={arrow} disabled={toLocalDate(month) <= now} onClick={() => move(-1)}><ChevronLeft size={16} /></button>
-        <p className="font-serif text-lg" aria-live="polite">{monthFormat.format(month)}</p>
+        <p className="font-semibold text-lg" aria-live="polite">{monthFormat.format(month)}</p>
         <button type="button" aria-label="Next month" className={arrow} onClick={() => move(1)}><ChevronRight size={16} /></button>
       </div>
       <div className="grid grid-cols-7 text-center text-xs text-muted" aria-hidden>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d} className="py-1.5">{d}</span>)}</div>

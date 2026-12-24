@@ -5,6 +5,7 @@ import { useToggleSaved } from '@/features/saved/hooks/useSaved';
 import { ItemPicture } from '@/shared/components/ItemArt';
 import { Rating } from '@/shared/components/Stars';
 import { conditionLabels } from '@/shared/lib/labels';
+import { formatMoney } from '@/shared/lib/money';
 import type { ItemSummary } from '@/shared/types/domain';
 import { cn } from '@/shared/utils/cn';
 import { plural } from '@/shared/utils/plural';
@@ -30,12 +31,13 @@ export function ItemCard({ item }: { item: ItemSummary }) {
       <SaveButton item={item} className="absolute top-3 right-3 z-10" />
       {!item.availableToday && <span className="absolute top-4 left-3 rounded-full bg-navy px-3 py-1 text-xs font-medium text-white">Out right now</span>}
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-xl leading-snug transition-colors group-hover:text-accent">
+        <h3 className="text-lg leading-snug transition-colors group-hover:text-accent">
           <Link to={`/items/${item.id}`} className="after:absolute after:inset-0">{item.title}</Link>
         </h3>
         <p className="mt-2 flex items-center gap-1.5 text-sm text-muted"><MapPin size={14} className="shrink-0 text-accent" />{item.area.name}{item.proximity === 'PRIMARY' ? ', your community' : item.proximity === 'NEARBY' ? ', nearby' : ''}</p>
         <p className="mt-1 text-sm text-muted">{conditionLabels[item.condition]}, up to {plural(item.maxBorrowDays, 'day')}</p>
-        <div className="mt-auto pt-4"><div className="flex items-center justify-between gap-3 border-t border-border pt-3.5 text-[13px]"><span className="truncate text-muted">{item.owner.fullName}</span><Rating value={item.ownerRating} className="shrink-0" /></div></div>
+        <p className="mt-1 truncate text-sm text-muted">Lent by {item.owner.fullName}</p>
+        <div className="mt-auto pt-4"><div className="flex items-center justify-between gap-3 border-t border-border pt-3.5 text-[13px]"><p className="text-lg font-bold">{formatMoney(item.pricePerDay)}<span className="text-[13px] font-normal text-muted"> a day</span></p><span className="flex min-w-0 items-center gap-2 text-muted"><Rating value={item.ownerRating} className="shrink-0" /></span></div></div>
       </div>
     </article>
   );

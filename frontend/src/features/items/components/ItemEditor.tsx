@@ -14,6 +14,7 @@ import { FormError } from '@/shared/components/States';
 import { useToast } from '@/shared/components/Toast';
 import { applyFieldErrors } from '@/shared/lib/fieldErrors';
 import { conditionLabels, optionsOf, visibilityLabels } from '@/shared/lib/labels';
+import { formatMoney } from '@/shared/lib/money';
 import type { ItemDetail } from '@/shared/types/domain';
 import { useCategories, useRemoveImage, useSaveItem } from '../hooks/useItems';
 import { itemSchema, type ItemForm } from '../schemas';
@@ -33,7 +34,7 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
     resolver: zodResolver(itemSchema),
     defaultValues: {
       title: item?.title ?? '', description: item?.description ?? '', instructions: item?.instructions ?? '', categoryId: item?.category.id ?? '', condition: item?.condition,
-      areaId: item?.area.id ?? user.primaryArea?.id ?? '', visibility: item?.visibility ?? 'CITY', visibleAreaIds: item?.visibleAreas.map((a) => a.id) ?? [], maxBorrowDays: item?.maxBorrowDays ?? 7,
+      areaId: item?.area.id ?? user.primaryArea?.id ?? '', visibility: item?.visibility ?? 'CITY', visibleAreaIds: item?.visibleAreas.map((a) => a.id) ?? [], maxBorrowDays: item?.maxBorrowDays ?? 7, pricePerDay: item?.pricePerDay, purchasePrice: item?.purchasePrice ?? null,
     },
   });
   const save = useSaveItem((saved, photosFailed) => {
@@ -42,10 +43,11 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
     navigate(photosFailed ? `/items/${saved.id}/edit` : `/items/${saved.id}`);
   });
   const submit = (status: 'DRAFT' | 'AVAILABLE' | undefined) => handleSubmit((body) => save.mutate({ id: item?.id, body, status, photos }, {
-    onError: (e) => applyFieldErrors(e, setError, ['title', 'description', 'categoryId', 'condition', 'areaId', 'visibleAreaIds', 'maxBorrowDays']),
+    onError: (e) => applyFieldErrors(e, setError, ['title', 'description', 'categoryId', 'condition', 'areaId', 'visibleAreaIds', 'maxBorrowDays', 'pricePerDay', 'purchasePrice']),
   }));
   const visibility = watch('visibility');
   const areaId = watch('areaId');
+  const pricePerDay = watch('pricePerDay');
   const own = areas.data?.find((a) => a.id === areaId);
   // Nearby areas are those that share a parent with the item's community.
   const nearby = (areas.data ?? []).filter((a) => own && a.parentId === own.parentId && a.type === own.type);
@@ -82,8 +84,12 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
         </div>
       </Card>
       <Card>
-        <CardTitle>Borrowing conditions</CardTitle>
+        <CardTitle>Price and conditions</CardTitle>
         <div className="space-y-5">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField label="Price per day, in taka" type="number" inputMode="numeric" min={1} hint={pricePerDay > 0 ? `A 3-day loan earns you ${formatMoney(pricePerDay * 3)}.` : 'You can change it later.'} error={errors.pricePerDay?.message} {...register('pricePerDay', { valueAsNumber: true })} />
+            <TextField label="Price to buy one new" optional type="number" inputMode="numeric" min={1} hint="Shows borrowers what they save." error={errors.purchasePrice?.message} {...register('purchasePrice', { setValueAs: (v: string | number | null) => (v === '' || v === null ? null : Number(v)) })} />
+          </div>
           <TextField label="Longest loan, in days" type="number" min={1} max={90} className="max-w-60" error={errors.maxBorrowDays?.message} {...register('maxBorrowDays', { valueAsNumber: true })} />
           <TextAreaField label="Instructions" optional hint="How to look after it. Don’t include your address or phone number." error={errors.instructions?.message} {...register('instructions')} />
         </div>

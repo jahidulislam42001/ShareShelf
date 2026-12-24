@@ -88,6 +88,11 @@ const itemSeeds: ItemSeed[] = [
   [5, 6, 's7', 'Electric hedge trimmer', 'With a 15-metre extension lead. Please wear the goggles in the box.', 2, 'GOOD', 'NEARBY_AREAS'],
   [6, 10, 's12', 'Keyboard with 61 keys', 'Touch-sensitive keys and a folding stand. Runs on mains power.', 14, 'GOOD', 'SELECTED_COMMUNITIES'],
 ];
+/** Taka per day, and what the item costs to buy. Same order as itemSeeds. */
+const prices: [perDay: number, toBuy: number][] = [
+  [30, 2200], [600, 65000], [250, 9500], [100, 2500], [300, 18000], [200, 16000], [15, 1200], [200, 22000], [150, 7500], [80, 3500], [120, 6000], [400, 28000],
+  [40, 1800], [40, 1600], [350, 15000], [20, 3600], [250, 12000], [120, 4500], [100, 5200], [250, 11000], [100, 8000], [30, 1500], [200, 8500], [150, 14000],
+];
 const item = (n: number) => uid(4, n);
 
 export function seed(): Database {
@@ -111,7 +116,7 @@ export function seed(): Database {
     id: item(i + 1), ownerId: user(owner), title, description, instructions: 'Please bring it back clean and in its case, and tell me early if your plans change.', categoryId: cat(category), condition,
     status: 'AVAILABLE' as ListingStatus, areaId: area(key), visibility,
     visibleAreaIds: visibility === 'NEARBY_AREAS' ? [area('s7'), area('s10'), area('s12')] : visibility === 'SELECTED_COMMUNITIES' ? [area('s12')] : [],
-    maxBorrowDays, images: [], createdAt: ago(2 + ((i * 7) % 40)), ...extra,
+    maxBorrowDays, pricePerDay: prices[i]?.[0] ?? 100, purchasePrice: prices[i]?.[1] ?? null, images: [], createdAt: ago(2 + ((i * 7) % 40)), ...extra,
   }));
 
   const borrowings: BorrowingRow[] = [];
@@ -133,7 +138,7 @@ export function seed(): Database {
     if (status === 'RETURNED') events.push(event('RETURN_REQUESTED', 'Asked to return the item', borrower, -to), event('RETURNED', 'Confirmed the return', owner, -to));
     if (status === 'DISPUTED') events.push(event('DISPUTED', 'Raised a concern', owner, 1));
     borrowings.push({
-      id: uid(6, borrowings.length + 1), itemId: row.id, borrowerId: user(borrower), ownerId: row.ownerId, startDate: addDays(start, from), returnDate: addDays(start, to), status, message,
+      id: uid(6, borrowings.length + 1), itemId: row.id, borrowerId: user(borrower), ownerId: row.ownerId, startDate: addDays(start, from), returnDate: addDays(start, to), pricePerDay: row.pricePerDay, status, message,
       rejectionReason: null, disputeReason: null, handover: null, events, createdAt: ago(asked), ...extra,
     });
   };

@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { cn } from '@/shared/utils/cn';
 
 const inputBase =
-  'border border-border bg-surface px-3.5 text-[15px] text-text placeholder:text-muted/70 transition focus:border-gold focus:outline-none focus:ring-3 focus:ring-gold/20 disabled:opacity-60 aria-[invalid=true]:border-danger';
+  'border border-border bg-surface px-4 text-[15px] text-text placeholder:text-muted/70 transition focus:border-gold focus:outline-none focus:ring-3 focus:ring-gold/20 disabled:opacity-60 aria-[invalid=true]:border-danger';
 export const inputClass = `w-full rounded-xl ${inputBase}`;
 /** Rounded controls for toolbars. The width is up to the caller. */
-export const toolbarInputClass = `h-12 rounded-full ${inputBase}`;
+export const toolbarInputClass = `h-12 rounded-xl ${inputBase}`;
 
 interface FieldShellProps {
   label: string;
@@ -36,7 +36,7 @@ export function TextField({ label, hint, error, optional, className, ...input }:
   const id = useId();
   return (
     <FieldShell {...{ id, label, hint, error, optional, className }}>
-      <input id={id} className={cn(inputClass, 'h-11')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input} />
+      <input id={id} className={cn(inputClass, 'h-12')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input} />
     </FieldShell>
   );
 }
@@ -47,7 +47,7 @@ export function PasswordField({ label, hint, error, optional, className, ...inpu
   return (
     <FieldShell {...{ id, label, hint, error, optional, className }}>
       <div className="relative">
-        <input id={id} type={visible ? 'text' : 'password'} className={cn(inputClass, 'h-11 pr-12')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input} />
+        <input id={id} type={visible ? 'text' : 'password'} className={cn(inputClass, 'h-12 pr-12')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input} />
         <button type="button" onClick={() => setVisible((v) => !v)} className="absolute inset-y-0 right-1 grid w-10 place-items-center text-muted hover:text-text" aria-label={visible ? 'Hide characters' : 'Show characters'}>
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
@@ -73,7 +73,7 @@ export function SelectField({ label, hint, error, optional, className, options, 
   const id = useId();
   return (
     <FieldShell {...{ id, label, hint, error, optional, className }}>
-      <select id={id} className={cn(inputClass, 'h-11 pr-8')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input}>
+      <select id={id} className={cn(inputClass, 'h-12 pr-8')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>

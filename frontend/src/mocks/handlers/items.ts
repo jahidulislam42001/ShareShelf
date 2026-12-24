@@ -1,7 +1,8 @@
 import type { ItemCondition, ItemVisibility, ListingStatus } from '@/shared/types/domain';
 import { today } from '@/shared/lib/dates';
+import { MAX_PRICE_PER_DAY } from '@/shared/lib/money';
 import { db, newId, now, type ItemRow, type UserRow } from '../db';
-import { activeMemberships, blockedPeriods, canView, descendantIds, findCategory, findItem, hasConflict, HOLDS, notify, primaryAreaId, proximityOf, toCategory, toItemDetail, toItemSummary } from '../mappers';
+import { activeMemberships, blockedPeriods, canView, descendantIds, findCategory, findItem, hasConflict, HOLDS, notify, primaryAreaId, proximityOf, toCategory, toItemDetail, toItemSummary, toMyItem } from '../mappers';
 import { conflict, forbidden, invalid, notFound, paginate, route, type Context } from '../server';
 import { oneOf, storeImages, stringList, text } from './util';
 
@@ -25,11 +26,13 @@ function search({ query, viewer }: Context) {
   const areaId = query.get('areaId');
   const inArea = areaId ? descendantIds(areaId) : null;
   const scope = query.get('scope');
+  const maxPrice = Number(query.get('maxPrice')) || Infinity;
   const rows = db.items.filter((i) => {
     if (i.status !== 'AVAILABLE' || !canView(i, viewer)) return false;
     if (q && !`${i.title} ${i.description}`.toLowerCase().includes(q)) return false;
     if (categories.length && !categories.includes(i.categoryId)) return false;
     if (conditions.length && !conditions.includes(i.condition)) return false;
+    if (i.pricePerDay > maxPrice) return false;
     if (inArea && !inArea.includes(i.areaId)) return false;
     if (query.get('available') === 'true' && hasConflict(i.id, today(), today())) return false;
     const near = proximityOf(i.areaId, viewer);
@@ -39,6 +42,7 @@ function search({ query, viewer }: Context) {
   const sort = query.get('sort') ?? 'NEAREST';
   rows.sort((a, b) =>
     (sort === 'NEAREST' ? rank[proximityOf(a.areaId, viewer)] - rank[proximityOf(b.areaId, viewer)] : 0) ||
+    (sort === 'PRICE' ? a.pricePerDay - b.pricePerDay : 0) ||
     (sort === 'POPULAR' ? requests(b) - requests(a) : 0) || b.createdAt.localeCompare(a.createdAt));
   const page = paginate(rows, query, 12);
   return { ...page, content: page.content.map((i) => toItemSummary(i, viewer)) };
@@ -48,7 +52,7 @@ route('GET', '/search/items', search);
 
 route('GET', '/items/mine', ({ user, query }) => {
   const page = paginate(db.items.filter((i) => i.ownerId === user.id && (!query.get('status') || i.status === query.get('status'))).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), query, 12);
-  return { ...page, content: page.content.map((i) => toItemSummary(i, user)) };
+  return { ...page, content: page.content.map((i) => toMyItem(i, user)) };
 });
 route('GET', '/items/:id', ({ params, viewer }) => toItemDetail(findItem(params.id ?? '', viewer), viewer));
 
@@ -61,9 +65,13 @@ function readItem(body: Context['body'], user: UserRow) {
   if (visibility === 'SELECTED_COMMUNITIES' || visibility === 'NEARBY_AREAS') if (!visibleAreaIds.length) throw invalid('visibleAreaIds', 'Choose at least one area.');
   const maxBorrowDays = Number(body.maxBorrowDays);
   if (!Number.isInteger(maxBorrowDays) || maxBorrowDays < 1 || maxBorrowDays > 90) throw invalid('maxBorrowDays', 'Choose between 1 and 90 days.');
+  const pricePerDay = Number(body.pricePerDay);
+  if (!Number.isInteger(pricePerDay) || pricePerDay < 1 || pricePerDay > MAX_PRICE_PER_DAY) throw invalid('pricePerDay', 'Enter a price of at least ৳1 in whole taka.');
+  const purchasePrice = body.purchasePrice === null || body.purchasePrice === undefined ? null : Number(body.purchasePrice);
+  if (purchasePrice !== null && (!Number.isInteger(purchasePrice) || purchasePrice < 1)) throw invalid('purchasePrice', 'Enter a whole amount in taka, or leave it empty.');
   return {
     title: text(body, 'title', { min: 3, max: 100, label: 'Title' }), description: text(body, 'description', { min: 20, label: 'Description' }), instructions: String(body.instructions ?? '').trim().slice(0, 1000),
-    categoryId: findCategory(text(body, 'categoryId', { label: 'Category' })).id, condition: oneOf(body, 'condition', CONDITIONS), areaId, visibility, visibleAreaIds, maxBorrowDays,
+    categoryId: findCategory(text(body, 'categoryId', { label: 'Category' })).id, condition: oneOf(body, 'condition', CONDITIONS), areaId, visibility, visibleAreaIds, maxBorrowDays, pricePerDay, purchasePrice,
   };
 }
 route('POST', '/items', ({ user, body }) => {

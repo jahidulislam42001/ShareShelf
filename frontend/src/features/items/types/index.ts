@@ -10,4 +10,6 @@ export interface ItemRequest {
   visibility: ItemVisibility;
   visibleAreaIds: string[];
   maxBorrowDays: number;
+  pricePerDay: number;
+  purchasePrice: number | null;
 }

@@ -10,10 +10,10 @@ export interface AreaRow { id: string; name: string; type: AreaType; parentId: s
 export interface MembershipRow { id: string; userId: string; areaId: string; type: MembershipType; status: MembershipStatus; message: string; joinedAt: string }
 export interface CategoryRow { id: string; name: string; slug: string; active: boolean }
 export interface ImageRow { id: string; url: string }
-export interface ItemRow { id: string; ownerId: string; title: string; description: string; instructions: string; categoryId: string; condition: ItemCondition; status: ListingStatus; areaId: string; visibility: ItemVisibility; visibleAreaIds: string[]; maxBorrowDays: number; images: ImageRow[]; createdAt: string }
+export interface ItemRow { id: string; ownerId: string; title: string; description: string; instructions: string; categoryId: string; condition: ItemCondition; status: ListingStatus; areaId: string; visibility: ItemVisibility; visibleAreaIds: string[]; maxBorrowDays: number; pricePerDay: number; purchasePrice: number | null; images: ImageRow[]; createdAt: string }
 export interface BlackoutRow { id: string; itemId: string; startDate: string; endDate: string }
 export interface EventRow { id: string; type: string; message: string; actorId: string; createdAt: string }
-export interface BorrowingRow { id: string; itemId: string; borrowerId: string; ownerId: string; startDate: string; returnDate: string; status: BorrowingStatus; message: string; rejectionReason: string | null; disputeReason: string | null; handover: Handover | null; events: EventRow[]; createdAt: string }
+export interface BorrowingRow { id: string; itemId: string; borrowerId: string; ownerId: string; startDate: string; returnDate: string; pricePerDay: number; status: BorrowingStatus; message: string; rejectionReason: string | null; disputeReason: string | null; handover: Handover | null; events: EventRow[]; createdAt: string }
 export interface ConditionRow { id: string; borrowingId: string; stage: ConditionStage; condition: ItemCondition; description: string; existingDamage: string; images: ImageRow[]; authorId: string; createdAt: string }
 export interface ReviewRow { id: string; borrowingId: string; authorId: string; subjectId: string; reliability: number; communication: number; itemCondition: number; overall: number; comment: string; createdAt: string }
 export interface NotificationRow { id: string; userId: string; type: NotificationType; title: string; body: string; link: string | null; read: boolean; createdAt: string }
@@ -40,7 +40,7 @@ export interface Database {
   emails: EmailRow[];
 }
 
-const KEY = 'shareshelf.mockdb.v1';
+const KEY = 'shareshelf.mockdb.v2';
 export const db: Database = seed();
 
 export function loadPersisted(): void {

@@ -60,7 +60,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
   const user = useCurrentUser();
   const unread = useUnreadCount(true).data ?? 0;
   useEffect(() => setOpen(false), [pathname]);
-  const round = 'relative grid size-9 place-items-center rounded-full border border-border transition hover:border-gold';
+  const round = 'relative grid size-10 place-items-center rounded-xl border border-border bg-surface transition hover:border-gold';
   return (
     <div className="lg:pl-66">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-gold focus:px-4 focus:py-2 focus:text-navy">Skip to content</a>
@@ -83,7 +83,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
             {unread > 0 && <span className="absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy tabular-nums">{unread > 9 ? '9+' : unread}</span>}
           </Link>
           <Link to="/profile" aria-label="Your profile" className={cn(round, 'lg:hidden')}><UserRound size={16} /></Link>
-          <ButtonLink to="/items/new" size="sm"><Plus size={16} />List an item</ButtonLink>
+          <ButtonLink to="/items/new" className="h-10" size="sm"><Plus size={16} />List an item</ButtonLink>
         </div>
       </header>
       {!user.emailVerified && <VerifyEmailBanner />}

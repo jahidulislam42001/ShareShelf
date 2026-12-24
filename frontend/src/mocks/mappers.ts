@@ -1,7 +1,8 @@
 import { rangesOverlap, today } from '@/shared/lib/dates';
+import { rentalTotal } from '@/shared/lib/money';
 import type {
   AdminUser, Area, AreaRef, BlockedPeriod, BorrowingDetail, BorrowingStatus, BorrowingSummary, Category, Community, CommunityDetail, CurrentUser, ItemDetail,
-  ItemSummary, Membership, NotificationType, Proximity, PublicProfile, Report, Review, UserRef,
+  ItemSummary, Membership, MoneySummary, MyItem, NotificationType, Proximity, PublicProfile, Report, Review, UserRef,
 } from '@/shared/types/domain';
 import { db, newId, now, type AreaRow, type BorrowingRow, type CategoryRow, type ItemRow, type ReportRow, type ReviewRow, type UserRow } from './db';
 import { forbidden, notFound } from './server';
@@ -120,7 +121,7 @@ export const toCategory = (c: CategoryRow): Category => ({ ...categoryRef(c), ac
 export function toItemSummary(row: ItemRow, viewer: UserRow | null): ItemSummary {
   return {
     id: row.id, title: row.title, category: categoryRef(findCategory(row.categoryId)), condition: row.condition, status: row.status, area: areaRef(findArea(row.areaId)),
-    owner: userRef(row.ownerId), ownerRating: averageRating(row.ownerId), coverImageUrl: row.images[0]?.url ?? null, maxBorrowDays: row.maxBorrowDays,
+    owner: userRef(row.ownerId), ownerRating: averageRating(row.ownerId), coverImageUrl: row.images[0]?.url ?? null, maxBorrowDays: row.maxBorrowDays, pricePerDay: row.pricePerDay, purchasePrice: row.purchasePrice,
     availableToday: row.status === 'AVAILABLE' && !hasConflict(row.id, today(), today()), proximity: proximityOf(row.areaId, viewer),
     savedByMe: !!viewer && db.saved.some((s) => s.userId === viewer.id && s.itemId === row.id), requestCount: db.borrowings.filter((b) => b.itemId === row.id).length, createdAt: row.createdAt,
   };
@@ -131,13 +132,28 @@ export const toItemDetail = (row: ItemRow, viewer: UserRow | null): ItemDetail =
 });
 
 /* ---------- Borrowing ---------- */
+const totalOf = (b: BorrowingRow) => rentalTotal(b.pricePerDay, b.startDate, b.returnDate);
+const sum = (rows: BorrowingRow[]) => rows.reduce((total, b) => total + totalOf(b), 0);
+/** The borrower pays at the handover, so a loan counts as paid once both sides confirmed it. */
+const isPaid = (b: BorrowingRow) => !!b.handover?.borrowerConfirmedAt && b.status !== 'CANCELLED';
+export const toMyItem = (row: ItemRow, viewer: UserRow): MyItem => ({ ...toItemSummary(row, viewer), earned: sum(db.borrowings.filter((b) => b.itemId === row.id && isPaid(b))) });
+export function toMoneySummary(userId: string): MoneySummary {
+  const lent = db.borrowings.filter((b) => b.ownerId === userId);
+  const borrowed = db.borrowings.filter((b) => b.borrowerId === userId && isPaid(b));
+  const known = db.items.filter((i) => i.purchasePrice !== null && borrowed.some((b) => b.itemId === i.id));
+  const paidForKnown = sum(borrowed.filter((b) => known.some((i) => i.id === b.itemId)));
+  return {
+    earned: sum(lent.filter(isPaid)), expected: sum(lent.filter((b) => b.status === 'APPROVED' || (b.status === 'HANDOVER_PENDING' && !isPaid(b)))), spent: sum(borrowed),
+    saved: Math.max(0, known.reduce((total, i) => total + (i.purchasePrice ?? 0), 0) - paidForKnown),
+  };
+}
 export function toBorrowingSummary(b: BorrowingRow): BorrowingSummary {
   const item = db.items.find((i) => i.id === b.itemId);
   if (!item) throw notFound('This item');
   return {
     id: b.id, item: { id: item.id, title: item.title, coverImageUrl: item.images[0]?.url ?? null, category: categoryRef(findCategory(item.categoryId)), area: areaRef(findArea(item.areaId)) },
     borrower: userRef(b.borrowerId), owner: userRef(b.ownerId), startDate: b.startDate, returnDate: b.returnDate, status: b.status,
-    overdue: b.status === 'BORROWED' && b.returnDate < today(), createdAt: b.createdAt,
+    overdue: b.status === 'BORROWED' && b.returnDate < today(), pricePerDay: b.pricePerDay, totalPrice: totalOf(b), createdAt: b.createdAt,
   };
 }
 export const toBorrowingDetail = (b: BorrowingRow, viewer: UserRow): BorrowingDetail => ({

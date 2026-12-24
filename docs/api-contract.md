@@ -23,6 +23,7 @@ Endpoints marked * were added while building the frontend and are not in the ori
 | POST `/auth/forgot-password`, `/auth/reset-password` | Password reset |
 | GET, PATCH `/users/me` | Own profile |
 | POST `/users/me/avatar`*, PUT `/users/me/password`*, GET `/users/me/blocks`* | Photo, password, blocked people |
+| GET `/users/me/earnings`* | `earned`, `expected`, `spent`, `saved` |
 | GET `/users/{id}`, `/users/{id}/reviews`, `/users/{id}/items`* | Public profile |
 | POST, DELETE `/users/{id}/block`* | Block and unblock |
 
@@ -40,13 +41,15 @@ A community and its area share the same id.
 | Method and path | Purpose |
 | --- | --- |
 | GET `/categories` | Active categories |
-| GET `/search/items` | `q`, `categoryId` and `condition` (both repeatable), `areaId`, `available`, `scope` (ALL, NEARBY, PRIMARY), `sort` (NEAREST, NEWEST, POPULAR) |
+| GET `/search/items` | `q`, `categoryId` and `condition` (both repeatable), `areaId`, `available`, `maxPrice`*, `scope` (ALL, NEARBY, PRIMARY), `sort` (NEAREST, NEWEST, POPULAR, PRICE) |
 | GET, POST `/items`; GET, PATCH, DELETE `/items/{id}` | Listings. DELETE archives |
-| GET `/items/mine`* | Own listings, by `status` |
+| GET `/items/mine`* | Own listings, by `status`, each with `earned` |
 | POST `/items/{id}/images`, DELETE `/items/{id}/images/{imageId}`* | Photos |
 | GET `/items/{id}/availability` | Longest loan and blocked periods |
 | POST `/items/{id}/unavailable-periods`*, DELETE `/items/{id}/unavailable-periods/{periodId}`* | Owner's closed dates |
 | GET `/saved-items`; POST, DELETE `/saved-items/{itemId}` | Saved items |
+
+Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `pricePerDay`, fixed when the request is sent, and `totalPrice`. Amounts are whole taka.
 
 ## Borrowing
 | Method and path | Purpose |

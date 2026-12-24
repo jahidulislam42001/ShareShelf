@@ -2,7 +2,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks';
 import { http } from '@/shared/api/apiClient';
+import { endpoints } from '@/shared/api/endpoints';
 import { addDays, today } from '@/shared/lib/dates';
+import { rentalTotal } from '@/shared/lib/money';
+import type { MoneySummary } from '@/shared/types/domain';
 import { borrowingId, itemId, pickDay, renderApp, signIn, type Person } from '@/test/utils';
 
 const row = (id: string) => {
@@ -23,10 +26,20 @@ describe('asking to borrow', () => {
     const { user, path } = renderApp(`/items/${itemId(3)}`, 'nadia');
     await pickDay(user, 1);
     await pickDay(user, 2);
+    expect(screen.getAllByText('৳500').length).toBeGreaterThan(0); // Two days at ৳250.
     await user.type(screen.getByLabelText('Message to the owner'), 'Hanging a mirror.');
     await user.click(screen.getByRole('button', { name: 'Request to borrow' }));
     await waitFor(() => expect(path()).toMatch(/^\/borrowings\//));
-    expect(db.borrowings.at(-1)).toMatchObject({ status: 'PENDING', startDate: addDays(today(), 1), returnDate: addDays(today(), 2), message: 'Hanging a mirror.' });
+    expect(db.borrowings.at(-1)).toMatchObject({ status: 'PENDING', startDate: addDays(today(), 1), returnDate: addDays(today(), 2), message: 'Hanging a mirror.', pricePerDay: 250 });
+    expect(await screen.findByText('৳250 × 2 days')).toBeVisible();
+  });
+
+  it('keeps the agreed price when the owner changes it later', async () => {
+    const before = row(borrowingId(3)).pricePerDay;
+    const item = db.items.find((i) => i.id === row(borrowingId(3)).itemId);
+    if (item) item.pricePerDay = before + 100;
+    renderApp(`/borrowings/${borrowingId(3)}`, 'nadia');
+    expect(await screen.findByText(`৳${before} × 4 days`)).toBeVisible();
   });
 
   it('does not offer days that are already taken', async () => {
@@ -40,6 +53,25 @@ describe('asking to borrow', () => {
     renderApp(`/items/${itemId(1)}`, 'nadia');
     expect(await screen.findByRole('heading', { name: /Casio/ })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Request to borrow' })).not.toBeInTheDocument();
+  });
+});
+
+describe('earnings', () => {
+  it('counts a loan as earned only once the borrower has the item', async () => {
+    signIn('nadia');
+    const read = async () => (await http.get<MoneySummary>(endpoints.users.myEarnings));
+    const start = await read();
+    const loan = db.borrowings.find((b) => b.ownerId === db.users[0]?.id && b.status === 'PENDING');
+    if (!loan) throw new Error('No pending request');
+    loan.status = 'APPROVED';
+    const total = rentalTotal(loan.pricePerDay, loan.startDate, loan.returnDate);
+    expect(await read()).toMatchObject({ earned: start.earned, expected: start.expected + total });
+  });
+
+  it('shows earnings and savings on the dashboard', async () => {
+    renderApp('/dashboard', 'nadia');
+    expect(await screen.findByText('Earned from lending')).toBeVisible();
+    expect(screen.getByText('Saved by not buying')).toBeVisible();
   });
 });
 

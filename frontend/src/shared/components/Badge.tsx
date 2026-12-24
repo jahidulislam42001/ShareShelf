@@ -5,14 +5,14 @@ import { cn } from '@/shared/utils/cn';
 
 export type Tone = 'neutral' | 'gold' | 'success' | 'danger' | 'info';
 const tones: Record<Tone, string> = {
-  neutral: 'border-border bg-surface-2 text-muted',
-  gold: 'border-gold/40 bg-gold/10 text-accent',
-  success: 'border-success/30 bg-success/10 text-success',
-  danger: 'border-danger/30 bg-danger/10 text-danger',
-  info: 'border-info/30 bg-info/10 text-info',
+  neutral: 'bg-surface-2 text-muted',
+  gold: 'bg-gold/10 text-accent',
+  success: 'bg-success/10 text-success',
+  danger: 'bg-danger/10 text-danger',
+  info: 'bg-info/10 text-info',
 };
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap', tones[tone], className)}>{children}</span>;
+  return <span className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold before:size-1.5 before:rounded-full before:bg-current whitespace-nowrap', tones[tone], className)}>{children}</span>;
 }
 
 const borrowingTones: Record<BorrowingStatus, Tone> = {

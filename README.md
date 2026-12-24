@@ -1,6 +1,6 @@
 # ShareShelf
 
-A free, area-based platform for lending and borrowing useful things between neighbours. No rent, no deposits, no payments.
+Neighbours earn money by lending things they own, and save money by borrowing instead of buying. Owners set a price per day, and borrowers pay them directly at the handover.
 
 **Current state: frontend only.** There is no backend in this repository yet. The app runs on a simulated API inside the browser, with fictional people and items. Every screen calls the REST contract in [docs/api-contract.md](docs/api-contract.md), so a real server can replace the simulation without changing the screens.
 
@@ -45,6 +45,7 @@ The dev server then forwards `/api` and `/uploads` to that address. A production
 - Registration with area selection and age confirmation, email confirmation, login, password reset
 - Communities based on real areas, with open joining or moderator approval
 - Listings with photos, visibility by area, drafts, pausing and closed dates
+- A price per day on every item, the full price before a request is sent, and what each person has earned and saved
 - Search with area-first ordering, filters, sorting and pages
 - Borrowing from request to review: approval, handover plan, both-sided confirmation, condition reports, return, disputes
 - Notifications, saved items, public profiles, reviews, blocking and reporting
@@ -53,6 +54,7 @@ The dev server then forwards `/api` and `/uploads` to that address. A production
 
 ## Known limits
 
+- The site does not handle payments. People pay each other directly, and earnings are counted from confirmed handovers.
 - Emails are not sent. Notifications and return reminders are simulated.
 - The simulated server runs in the browser, so its permission checks are for demonstration. The real server must enforce every rule in [docs/business-rules.md](docs/business-rules.md).
 - Uploaded photos stay in the browser’s storage and can fill it up. If that happens, changes last only until the page is reloaded.

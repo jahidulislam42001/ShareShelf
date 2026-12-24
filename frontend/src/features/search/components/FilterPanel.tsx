@@ -5,12 +5,15 @@ import { useCategories } from '@/features/items/hooks/useItems';
 import { Button } from '@/shared/components/Button';
 import { CheckboxField, SelectField } from '@/shared/components/Field';
 import { areaTypeLabels, conditionLabels, optionsOf } from '@/shared/lib/labels';
+import { formatMoney } from '@/shared/lib/money';
 import { cn } from '@/shared/utils/cn';
 import type { SearchScope } from '../api/searchApi';
 import type { useSearchFilters } from '../hooks/useItemSearch';
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => <fieldset className="border-t border-border pt-5"><legend className="float-left mb-3 w-full text-sm font-medium">{title}</legend><div className="clear-both space-y-2.5">{children}</div></fieldset>;
 const scopes: [SearchScope, string][] = [['ALL', 'Everything I can see'], ['NEARBY', 'My area and nearby'], ['PRIMARY', 'Only my community']];
+
+const priceSteps = [50, 100, 200, 300, 500];
 
 export function FilterPanel({ search }: { search: ReturnType<typeof useSearchFilters> }) {
   const { filters, update, clear, activeCount } = search;
@@ -32,6 +35,7 @@ export function FilterPanel({ search }: { search: ReturnType<typeof useSearchFil
         </Group>
       )}
       <SelectField label="Area" value={filters.areaId} placeholder="Any area" options={areaOptions} onChange={(e) => update({ area: e.target.value })} />
+      <SelectField label="Price" value={filters.maxPrice ? String(filters.maxPrice) : ''} placeholder="Any price" options={priceSteps.map((p) => ({ value: String(p), label: `Up to ${formatMoney(p)} a day` }))} onChange={(e) => update({ max: e.target.value })} />
       <CheckboxField label="Available today" checked={filters.available} onChange={(e) => update({ available: e.target.checked ? 'true' : null })} />
       <Group title="Category">{categories.data?.map((c) => <CheckboxField key={c.id} label={c.name} checked={filters.categoryId.includes(c.id)} onChange={() => update({ category: toggle(filters.categoryId, c.id) })} />)}</Group>
       <Group title="Condition">{optionsOf(conditionLabels).map((c) => <CheckboxField key={c.value} label={c.label} checked={filters.condition.includes(c.value)} onChange={() => update({ condition: toggle(filters.condition, c.value) })} />)}</Group>

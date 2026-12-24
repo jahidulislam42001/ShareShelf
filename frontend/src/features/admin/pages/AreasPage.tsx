@@ -24,7 +24,7 @@ export default function AreasPage() {
     return <ul className={cn(depth > 0 && 'ml-3 border-l border-border pl-3 sm:ml-5 sm:pl-5')}>{rows.map((a) => (
       <li key={a.id}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border py-2.5">
-          <span className={cn('font-serif text-lg', !a.active && 'text-muted line-through')}>{a.name}</span><span className="text-[13px] text-muted">{areaTypeLabels[a.type]}</span>
+          <span className={cn('font-semibold text-lg', !a.active && 'text-muted line-through')}>{a.name}</span><span className="text-[13px] text-muted">{areaTypeLabels[a.type]}</span>
           {!a.active && <Badge>Inactive</Badge>}{a.joinPolicy === 'APPROVAL_REQUIRED' && <Badge tone="gold">Approval needed</Badge>}
           <span className="ml-auto flex flex-wrap">
             {a.type !== 'NEIGHBORHOOD' && <Button size="sm" variant="ghost" aria-label={`Add an area inside ${a.name}`} onClick={() => setDialog({ kind: 'add', parent: a })}>Add inside</Button>}

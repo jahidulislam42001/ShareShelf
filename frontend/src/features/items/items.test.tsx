@@ -12,6 +12,7 @@ describe('item listing', () => {
     expect(await screen.findByText('Use at least 3 characters.')).toBeVisible();
     expect(screen.getByText('Describe the item in at least 20 characters.')).toBeVisible();
     expect(screen.getByText('Choose a category.')).toBeVisible();
+    expect(screen.getByText('Enter a price per day.')).toBeVisible();
     expect(db.items).toHaveLength(before);
   });
 
@@ -21,13 +22,15 @@ describe('item listing', () => {
     await user.type(screen.getByLabelText('Description'), 'Warm light with three brightness levels.');
     await user.selectOptions(screen.getByLabelText('Category'), await screen.findByRole('option', { name: 'Household Items' }));
     await user.selectOptions(screen.getByLabelText('Condition'), 'Good');
+    await user.type(screen.getByLabelText('Price per day, in taka'), '40');
+    expect(screen.getByText('A 3-day loan earns you ৳120.')).toBeVisible();
     await user.selectOptions(screen.getByLabelText('Visible to'), 'NEARBY_AREAS');
     await user.click(screen.getByRole('button', { name: 'Publish listing' }));
     expect(await screen.findByText('Choose at least one area.')).toBeVisible();
     await user.click(await screen.findByLabelText('Sector 10'));
     await user.click(screen.getByRole('button', { name: 'Publish listing' }));
     expect(await screen.findByRole('heading', { name: 'Desk lamp' })).toBeVisible();
-    expect(db.items.find((i) => i.title === 'Desk lamp')).toMatchObject({ status: 'AVAILABLE', visibility: 'NEARBY_AREAS' });
+    expect(db.items.find((i) => i.title === 'Desk lamp')).toMatchObject({ status: 'AVAILABLE', visibility: 'NEARBY_AREAS', pricePerDay: 40, purchasePrice: null });
   });
 
   it('refuses files that are not photos', async () => {

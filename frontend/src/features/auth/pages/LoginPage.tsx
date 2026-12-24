@@ -22,7 +22,7 @@ export default function LoginPage() {
     await login(credentials, remember).catch(setError);
   });
   return (
-    <AuthShell title="Log in" headline="Good things are a few doors away.">
+    <AuthShell title="Welcome back" intro="Log in to see your requests, loans and earnings." headline="Your things can earn while you’re not using them.">
       <form onSubmit={submit} noValidate className="space-y-5">
         <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
         <PasswordField label="Password" autoComplete="current-password" error={errors.password?.message} {...register('password')} />

@@ -14,6 +14,7 @@ export const endpoints = {
     me: '/users/me',
     myAvatar: '/users/me/avatar',
     myPassword: '/users/me/password',
+    myEarnings: '/users/me/earnings',
     myBlocks: '/users/me/blocks',
     byId: (id: string) => `/users/${id}`,
     block: (id: string) => `/users/${id}/block`,

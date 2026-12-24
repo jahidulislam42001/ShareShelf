@@ -27,7 +27,7 @@ export default function StatisticsPage() {
           <div className="space-y-6">
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
               {([['Members', s.totalMembers], ['Active members', s.activeMembers], ['Communities', s.totalCommunities], ['Listings', s.totalListings], ['Available items', s.availableItems], ['On loan now', s.activeBorrowings], ['Completed loans', s.completedBorrowings], ['Overdue', s.overdueBorrowings]] as const).map(([label, value]) => (
-                <div key={label} className="flex flex-col bg-surface p-6"><dt className="text-sm text-muted">{label}</dt><dd className="mt-2 font-serif text-4xl">{value}</dd></div>
+                <div key={label} className="flex flex-col bg-surface p-6"><dt className="text-sm text-muted">{label}</dt><dd className="mt-2 text-4xl font-bold tracking-tight">{value}</dd></div>
               ))}
             </dl>
             <div className="grid gap-6 lg:grid-cols-2"><Ranking title="Popular categories" unit="Listings per category" rows={s.popularCategories} /><Ranking title="Active communities" unit="Borrowing requests per community" rows={s.activeCommunities} /></div>

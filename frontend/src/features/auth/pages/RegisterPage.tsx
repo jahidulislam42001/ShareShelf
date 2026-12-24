@@ -23,20 +23,20 @@ export default function RegisterPage() {
   if (signUp.data) {
     return (
       <AuthShell title="Check your email" headline="Good things are a few doors away.">
-        <p className="text-center text-[15px] text-muted">We sent a link to <strong className="text-text">{signUp.data.email}</strong>. Open it to confirm your address, then log in.</p>
+        <p className="text-[15px] text-muted">We sent a link to <strong className="text-text">{signUp.data.email}</strong>. Open it to confirm your address, then log in.</p>
         <ButtonLink to="/login" className="mt-7 w-full">Go to log in</ButtonLink>
       </AuthShell>
     );
   }
   return (
-    <AuthShell title="Create an account" headline="Your neighbourhood already owns what you need.">
+    <AuthShell title="Create an account" intro="One account to lend and to borrow." headline="Lend what you own. Borrow what you’d rather not buy.">
       <form onSubmit={submit} noValidate className="space-y-5">
         <TextField label="Full name" autoComplete="name" error={errors.fullName?.message} {...register('fullName')} />
         <TextField label="Email" type="email" autoComplete="email" hint="Other members never see it." error={errors.email?.message} {...register('email')} />
         <PasswordField label="Password" autoComplete="new-password" hint="At least 8 characters with a letter and a number." error={errors.password?.message} {...register('password')} />
         <PasswordField label="Repeat password" autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
         <fieldset>
-          <legend className="mb-1 font-serif text-xl">Where do you live?</legend>
+          <legend className="mb-1 font-semibold text-xl">Where do you live?</legend>
           <p className="mb-3 text-[13px] text-muted">Only the area. Never share your home address on ShareShelf.</p>
           <Controller control={control} name="primaryAreaId" render={({ field }) => <AreaCascade value={field.value} onChange={field.onChange} selectable={['RESIDENTIAL_AREA', 'NEIGHBORHOOD']} error={errors.primaryAreaId?.message} />} />
         </fieldset>

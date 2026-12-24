@@ -54,7 +54,7 @@ function Reports() {
         return (
           <Card key={r.id}>
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><h2 className="text-xl tracking-normal">{path ? <Link to={path} className="hover:text-accent">{r.targetLabel}</Link> : r.targetLabel}</h2><p className="mt-1 text-sm text-muted">{reportCategoryLabels[r.category]}{r.area && `, ${r.area.name}`}, reported by {r.reporter.fullName} on {formatInstantDate(r.createdAt)}</p></div>
+              <div><h2 className="text-xl">{path ? <Link to={path} className="hover:text-accent">{r.targetLabel}</Link> : r.targetLabel}</h2><p className="mt-1 text-sm text-muted">{reportCategoryLabels[r.category]}{r.area && `, ${r.area.name}`}, reported by {r.reporter.fullName} on {formatInstantDate(r.createdAt)}</p></div>
               <ReportBadge status={r.status} />
             </div>
             <p className="mt-4 text-[15px]">{r.description}</p>
@@ -96,7 +96,7 @@ function Dispute({ borrowing: b }: { borrowing: BorrowingDetail }) {
   const resolve = useResolveDispute(close);
   return (
     <Card>
-      <h2 className="text-xl tracking-normal">{b.item.title}</h2>
+      <h2 className="text-xl">{b.item.title}</h2>
       <p className="mt-1 text-sm text-muted">{b.item.area.name}, {formatRange(b.startDate, b.returnDate)}. Owner: {b.owner.fullName}. Borrower: {b.borrower.fullName}.</p>
       <p className="mt-4 text-[15px]">{b.disputeReason}</p>
       <div className="mt-5 flex flex-wrap gap-2"><Button size="sm" onClick={() => setOpen(true)}>Resolve</Button><ButtonLink to={`/borrowings/${b.id}`} size="sm" variant="outline">See the borrowing</ButtonLink></div>

@@ -12,12 +12,6 @@ export function LogoMark({ className }: { className?: string }) {
 export const Logo = ({ className }: { className?: string }) => (
   <span className={cn('inline-flex items-center gap-2.5', className)}>
     <LogoMark />
-    <span className="font-serif text-[22px] font-medium tracking-[-0.04em]">ShareShelf</span>
+    <span className="text-xl font-bold tracking-[-0.03em]">ShareShelf</span>
   </span>
-);
-export const Eyebrow = ({ children, line, className }: { children: string; line?: boolean; className?: string }) => (
-  <p className={cn('eyebrow flex items-center gap-3 text-accent', className)}>
-    {line && <span className="h-px w-10 bg-accent/50" />}
-    {children}
-  </p>
 );
