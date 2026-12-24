@@ -31,7 +31,7 @@
   --scene-plain: #d6cfc3;
   --scene-glass: #566b82;
   --scene-curtain: #9fc0e4;
-  --scene-lit: #7c93ab;
+  --scene-lit: #ffd792;
   --scene-frame: #2f3c4b;
   --scene-hut: #d8d1c3;
   --scene-line: #8d8882;
@@ -48,6 +48,8 @@
   --scene-road: #b9b1a8;
   --scene-fence: #6d655d;
   --scene-bus: #ffffff;
+  --scene-leg: #292524;
+  --scene-leg-2: #1c1917;
   --scene-shade: 0;
   --scene-cloud: 0.95;
   --scene-star: 0;
@@ -97,6 +99,8 @@ html.dark {
   --scene-road: #2a2523;
   --scene-fence: #0c0a09;
   --scene-bus: #a8a29e;
+  --scene-leg: #64748f;
+  --scene-leg-2: #465268;
   --scene-shade: 0.28;
   --scene-cloud: 0.05;
   --scene-star: 0.8;
@@ -167,6 +171,46 @@ html.dark {
 .orbit { animation: orbit 50s linear infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes drift { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
 .cloud { animation: drift 16s ease-in-out infinite alternate; }
+/* Campus scene. --t is how long a movement takes and --d where in it to start, so that neighbours differ. */
+@keyframes light { 0%, 100% { opacity: 0.95; } 45%, 60% { opacity: var(--low); } }
+.light { animation: light var(--t) ease-in-out var(--d) infinite; }
+@keyframes glow { 50% { opacity: calc(var(--full) * 0.45); } }
+.glow { opacity: var(--full); animation: glow var(--t) ease-in-out var(--d, 0s) infinite; }
+@keyframes sway { from { transform: rotate(-1.3deg) skewX(-1deg); } to { transform: rotate(1.3deg) skewX(1deg); } }
+.sway { transform-origin: 0 -70px; animation: sway var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes leaf { from { transform: rotate(-20deg); } to { transform: rotate(20deg) scaleY(0.75); } }
+.leaf { animation: leaf var(--t) ease-in-out var(--d) infinite alternate; }
+@keyframes leaf-fall {
+  0%, 55% { opacity: 0; transform: translate(var(--x), -92px); }
+  58% { opacity: 1; }
+  68% { transform: translate(calc(var(--x) + 16px), -66px) rotate(70deg); }
+  78% { transform: translate(calc(var(--x) - 4px), -40px) rotate(-30deg); }
+  88% { opacity: 1; transform: translate(calc(var(--x) + 14px), -12px) rotate(60deg); }
+  92% { opacity: 1; transform: translate(calc(var(--x) + 8px), 4px) rotate(10deg); }
+  100% { opacity: 0; transform: translate(calc(var(--x) + 8px), 4px) rotate(10deg); }
+}
+.leaf-fall { opacity: 0; animation: leaf-fall var(--t) linear var(--d) infinite; }
+@keyframes walk { from { transform: translateX(var(--from)); } to { transform: translateX(var(--to)); } }
+.walker { transform: translateX(var(--rest)); animation: walk var(--t) linear var(--d) infinite; }
+/* One pair of steps: the foot goes back along the ground, then the bent leg swings forward. */
+@keyframes leg { 0%, 100% { transform: rotate(-22deg); animation-timing-function: linear; } 50% { transform: rotate(22deg); animation-timing-function: ease-in-out; } }
+@keyframes shin { 0%, 50%, 100% { transform: none; } 72% { transform: rotate(48deg); } }
+@keyframes arm { 0%, 100% { transform: rotate(20deg); } 50% { transform: rotate(-20deg); } }
+@keyframes bob { 0%, 50%, 100% { transform: translateY(1.9px); } 25%, 75% { transform: none; } }
+.leg { transform: rotate(-16deg); animation: leg var(--gait) var(--phase) infinite; }
+.shin { animation: shin var(--gait) ease-in-out var(--phase) infinite; }
+.arm { transform: rotate(16deg); animation: arm var(--gait) ease-in-out var(--phase) infinite; }
+.leg.far { transform: rotate(16deg); }
+.arm.far { transform: rotate(-16deg); }
+.leg.far, .leg.far .shin, .arm.far { animation-delay: calc(var(--phase) - var(--gait) / 2); }
+.bob { animation: bob var(--gait) ease-in-out var(--phase) infinite; }
+@keyframes look { 0%, 40%, 100% { transform: none; } 50%, 85% { transform: translateX(-1.2px) rotate(-5deg); } }
+.look { transform-origin: 0 -52px; animation: look var(--t) ease-in-out var(--d) infinite; }
+@keyframes birds { from { transform: translateX(-120px); } to { transform: translateX(1500px); } }
+.birds { transform: translateX(560px); animation: birds 46s linear -20s infinite; }
+@keyframes bird { to { transform: scaleY(0.3); } }
+.bird { animation: bird 0.45s ease-in-out var(--d) infinite alternate; }
+.scene.is-still * { animation-play-state: paused; }
 @keyframes swing { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
 .swing { animation: swing 2.2s ease-in-out infinite alternate; transform-origin: 50% 0; }
 /* Characters just added to the student card. They stay lit for a moment, then fade to the normal ink. */
@@ -180,7 +224,7 @@ html.dark {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .reveal { opacity: 1; transform: none; transition: none; }
-  .orbit, .cloud, .swing, .hero-line > span { animation: none; }
+  .orbit, .swing, .hero-line > span, .scene * { animation: none; }
 }
 
 /* Item illustrations: body, accent, light detail and shadow tones. */
