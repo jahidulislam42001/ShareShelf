@@ -14,7 +14,6 @@ export const endpoints = {
     me: '/users/me',
     myAvatar: '/users/me/avatar',
     myPassword: '/users/me/password',
-    myEarnings: '/users/me/earnings',
     myBlocks: '/users/me/blocks',
     byId: (id: string) => `/users/${id}`,
     block: (id: string) => `/users/${id}/block`,
@@ -57,6 +56,7 @@ export const endpoints = {
     conditionReports: (id: string) => `/borrowings/${id}/condition-reports`,
     reviews: (id: string) => `/borrowings/${id}/reviews`,
   },
+  payments: { summary: '/payments/summary', list: '/payments', withdrawals: '/payments/withdrawals' },
   notifications: {
     list: '/notifications',
     unreadCount: '/notifications/unread-count',

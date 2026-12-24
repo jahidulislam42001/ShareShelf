@@ -14,7 +14,7 @@ export function BorrowingRow({ borrowing: b, side }: { borrowing: BorrowingSumma
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-lg leading-snug">{b.item.title}</span>
           <span className="mt-1 block text-sm text-muted">{side === 'incoming' ? `Borrower: ${b.borrower.fullName}` : `Owner: ${b.owner.fullName}`}</span>
-          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">{formatRange(b.startDate, b.returnDate)}<BorrowingBadge status={b.status} overdue={b.overdue} /></span>
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted">{formatRange(b.startDate, b.returnDate)}<BorrowingBadge borrowing={b} /></span>
           <span className="mt-2 block font-bold sm:hidden">{formatMoney(b.totalPrice)}</span>
         </span>
         <span className="shrink-0 font-bold max-sm:hidden">{formatMoney(b.totalPrice)}</span>

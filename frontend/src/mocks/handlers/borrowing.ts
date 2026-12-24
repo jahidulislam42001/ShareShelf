@@ -1,7 +1,7 @@
 import { inclusiveDays, today } from '@/shared/lib/dates';
 import type { BorrowingStatus, ItemCondition, PlaceType } from '@/shared/types/domain';
 import { db, newId, now, type BorrowingRow, type UserRow } from '../db';
-import { findItem, findUser, hasConflict, isBlocked, moderates, notify, toBorrowingDetail, toBorrowingSummary, toReview, userRef } from '../mappers';
+import { findItem, findUser, hasConflict, isBlocked, moderates, notify, settlePayment, toBorrowingDetail, toBorrowingSummary, toReview, userRef } from '../mappers';
 import { conflict, forbidden, invalid, notFound, paginate, route } from '../server';
 import { oneOf, storeImages, text } from './util';
 
@@ -41,7 +41,7 @@ route('POST', '/items/:id/requests', ({ user, params, body }) => {
   if (db.borrowings.some((b) => b.itemId === item.id && b.borrowerId === user.id && b.status === 'PENDING')) throw conflict('DUPLICATE_REQUEST', 'You already have a request waiting for this item.');
   const row: BorrowingRow = {
     id: newId(), itemId: item.id, borrowerId: user.id, ownerId: item.ownerId, startDate, returnDate, pricePerDay: item.pricePerDay, status: 'PENDING', message: text(body, 'message', { max: 500, label: 'A message' }),
-    rejectionReason: null, disputeReason: null, handover: null, events: [], createdAt: now(),
+    rejectionReason: null, disputeReason: null, handover: null, payment: null, events: [], createdAt: now(),
   };
   log(row, user, 'REQUESTED', 'Sent a borrowing request');
   db.borrowings.push(row);
@@ -73,7 +73,7 @@ route('POST', '/borrowings/:id/approve', ({ user, params }) => {
   if (hasConflict(b.itemId, b.startDate, b.returnDate)) throw conflict('DATE_CONFLICT', 'These dates overlap a reservation you already approved.');
   b.status = 'APPROVED';
   log(b, user, 'APPROVED', 'Approved the request');
-  notify(b.borrowerId, 'REQUEST_APPROVED', `${user.fullName} approved your request`, `Plan a handover for ${itemOf(b).title}.`, linkTo(b));
+  notify(b.borrowerId, 'REQUEST_APPROVED', `${user.fullName} approved your request`, `Pay for ${itemOf(b).title} to keep your dates.`, linkTo(b));
   return toBorrowingDetail(b, user);
 });
 route('POST', '/borrowings/:id/reject', ({ user, params, body }) => {
@@ -94,11 +94,13 @@ route('POST', '/borrowings/:id/cancel', ({ user, params }) => {
   b.status = 'CANCELLED';
   log(b, user, 'CANCELLED', 'Cancelled the borrowing');
   notify(other(b, user), 'REQUEST_CANCELLED', `${user.fullName} cancelled`, `The borrowing of ${itemOf(b).title} won’t go ahead.`, linkTo(b));
+  settlePayment(b);
   return toBorrowingDetail(b, user);
 });
 route('POST', '/borrowings/:id/handover', ({ user, params, body }) => {
   const b = participant(params.id, user);
   expectStatus(b, 'APPROVED', 'HANDOVER_PENDING');
+  if (!b.payment) throw conflict('NOT_PAID', 'The borrower has to pay before you can plan the handover.');
   if (b.handover?.ownerConfirmedAt) throw conflict('ALREADY_HANDED_OVER', 'The item was already handed over.');
   const scheduledAt = text(body, 'scheduledAt', { label: 'A date and time' });
   if (Number.isNaN(Date.parse(scheduledAt)) || Date.parse(scheduledAt) < Date.now()) throw invalid('scheduledAt', 'Choose a time in the future.');
@@ -157,6 +159,7 @@ route('POST', '/borrowings/:id/confirm-return', ({ user, params }) => {
   b.status = 'RETURNED';
   log(b, user, 'RETURNED', 'Confirmed the return');
   notify(b.borrowerId, 'RETURN_CONFIRMED', 'Return confirmed', `Thanks for returning ${itemOf(b).title}. You can now leave a review.`, linkTo(b));
+  settlePayment(b);
   return toBorrowingDetail(b, user);
 });
 route('POST', '/borrowings/:id/dispute', ({ user, params, body }) => {

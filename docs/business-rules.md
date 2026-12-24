@@ -26,9 +26,16 @@ The frontend gives early feedback on these rules. The server has to enforce all 
 - The owner sets a price per day, a whole number of taka from 1 to 100,000. The price of a new one is optional and only shown to compare.
 - The total is the price per day times the number of days, counting the first and the last day.
 - A request keeps the price it was sent with, even if the owner changes the listing later.
-- The borrower pays the owner directly at the handover. The site takes no payment, deposit or commission.
-- Money counts as earned and spent once the borrower confirms receiving the item. Cancelled borrowings never count.
-- Money saved is the price of a new one minus what was paid, for items that have that price.
+- Money saved is the price of a new one minus what was paid, for items the borrower received and that have that price.
+
+## Payments
+- The borrower pays the full total through the site after the owner approves. The handover can't be planned before that.
+- The site holds the money for the whole loan. It is released to the owner's balance when the owner confirms the return, or when a moderator closes a dispute as returned.
+- A cancelled loan is refunded in full, whoever cancels it, also when a moderator cancels it after a dispute.
+- Owners withdraw their whole balance to bKash, Nagad or a bank account.
+- There is no site fee and no deposit.
+- Card, wallet and bank details are entered only on the payment provider's own page. The site never receives or stores them.
+- The server trusts only the provider's own confirmation, never the browser, and handles each confirmation once.
 
 ## Borrowing
 
@@ -36,7 +43,8 @@ The frontend gives early feedback on these rules. The server has to enforce all 
 | --- | --- | --- | --- |
 | – | Request | Borrower | PENDING |
 | PENDING | Approve / Decline | Owner | APPROVED / REJECTED |
-| APPROVED | Suggest a handover | Either | HANDOVER_PENDING |
+| APPROVED | Pay | Borrower | APPROVED, with a payment on hold |
+| APPROVED, once paid | Suggest a handover | Either | HANDOVER_PENDING |
 | HANDOVER_PENDING | Accept the plan | The other person | HANDOVER_PENDING |
 | HANDOVER_PENDING | Confirm handing over | Owner | HANDOVER_PENDING |
 | HANDOVER_PENDING | Confirm receiving | Borrower | BORROWED |

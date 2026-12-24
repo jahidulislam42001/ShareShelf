@@ -2,10 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks';
 import { http } from '@/shared/api/apiClient';
-import { endpoints } from '@/shared/api/endpoints';
 import { addDays, today } from '@/shared/lib/dates';
-import { rentalTotal } from '@/shared/lib/money';
-import type { MoneySummary } from '@/shared/types/domain';
 import { borrowingId, itemId, pickDay, renderApp, signIn, type Person } from '@/test/utils';
 
 const row = (id: string) => {
@@ -56,31 +53,12 @@ describe('asking to borrow', () => {
   });
 });
 
-describe('earnings', () => {
-  it('counts a loan as earned only once the borrower has the item', async () => {
-    signIn('nadia');
-    const read = async () => (await http.get<MoneySummary>(endpoints.users.myEarnings));
-    const start = await read();
-    const loan = db.borrowings.find((b) => b.ownerId === db.users[0]?.id && b.status === 'PENDING');
-    if (!loan) throw new Error('No pending request');
-    loan.status = 'APPROVED';
-    const total = rentalTotal(loan.pricePerDay, loan.startDate, loan.returnDate);
-    expect(await read()).toMatchObject({ earned: start.earned, expected: start.expected + total });
-  });
-
-  it('shows earnings and savings on the dashboard', async () => {
-    renderApp('/dashboard', 'nadia');
-    expect(await screen.findByText('Earned from lending')).toBeVisible();
-    expect(screen.getByText('Saved by not buying')).toBeVisible();
-  });
-});
-
 describe('conflicting requests', () => {
   it('explains why a second overlapping request can’t be approved', async () => {
     // Two people asked for the same calculator on overlapping days.
     const first = renderApp(`/borrowings/${borrowingId(1)}`, 'nadia');
     await first.user.click(await screen.findByRole('button', { name: 'Approve request' }));
-    expect(await screen.findByRole('heading', { name: 'Plan the handover' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: /^Waiting for Tahmina Akter to pay/ })).toBeVisible();
     first.unmount();
     const second = renderApp(`/borrowings/${borrowingId(2)}`, 'nadia');
     await second.user.click(await screen.findByRole('button', { name: 'Approve request' }));
@@ -109,6 +87,13 @@ describe('the borrowing from approval to review', () => {
     await waitFor(() => expect(row(id).status).toBe('APPROVED'));
     view.unmount();
 
+    view = await as('tahmina', 'Pay now', async (user) => {
+      await user.click(await screen.findByLabelText('Nagad'));
+      await user.click(screen.getByRole('button', { name: 'Pay ৳120' }));
+    });
+    await waitFor(() => expect(row(id).payment).toMatchObject({ status: 'HELD', method: 'NAGAD', amount: 120 }));
+    view.unmount();
+
     view = await as('tahmina', 'Plan handover', async (user) => {
       await user.selectOptions(await screen.findByLabelText('Kind of place'), 'LIBRARY');
       await user.type(screen.getByLabelText('Meeting point'), 'Front desk');
@@ -133,6 +118,7 @@ describe('the borrowing from approval to review', () => {
 
     view = await as('nadia', 'It’s back with me');
     await waitFor(() => expect(row(id).status).toBe('RETURNED'));
+    expect(row(id).payment?.status).toBe('RELEASED');
     await press(view.user, 'Write a review');
     for (const label of ['Reliability', 'Communication', 'Care for the item', 'Overall experience']) await view.user.click(await screen.findByLabelText(`${label}: 5 of 5`));
     await view.user.click(screen.getByRole('button', { name: 'Publish review' }));

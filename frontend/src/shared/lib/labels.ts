@@ -1,6 +1,6 @@
 import type {
   AccountStatus, AreaType, BorrowingStatus, ItemCondition, ItemVisibility, ListingStatus, MembershipStatus,
-  PlaceType, ReportCategory, ReportStatus, Role,
+  PaymentMethod, PayoutMethod, PlaceType, ReportCategory, ReportStatus, Role,
 } from '@/shared/types/domain';
 
 export const conditionLabels: Record<ItemCondition, string> = { NEW: 'New', LIKE_NEW: 'Like new', GOOD: 'Good', FAIR: 'Fair' };
@@ -24,6 +24,7 @@ export const reportStatusLabels: Record<ReportStatus, string> = { PENDING: 'Pend
 export const placeTypeLabels: Record<PlaceType, string> = {
   COMMUNITY_GATE: 'Community gate', LIBRARY: 'Library', CAFE: 'Café', CAMPUS: 'Campus', TRANSIT_STATION: 'Bus or metro station', MARKET: 'Market or shopping centre', PARK: 'Park',
 };
+export const paymentMethodLabels: Record<PaymentMethod | PayoutMethod, string> = { BKASH: 'bKash', NAGAD: 'Nagad', CARD: 'Card', BANK: 'Bank transfer' };
 export const roleLabels: Record<Role, string> = { MEMBER: 'Member', MODERATOR: 'Area moderator', ADMIN: 'Administrator' };
 export const accountStatusLabels: Record<AccountStatus, string> = { ACTIVE: 'Active', SUSPENDED: 'Suspended', DEACTIVATED: 'Deactivated' };
 

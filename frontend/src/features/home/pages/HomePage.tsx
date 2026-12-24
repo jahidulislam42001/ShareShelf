@@ -19,8 +19,8 @@ import { PrivacySection } from '../components/PrivacySection';
 import { StepCards } from '../components/StepCards';
 
 const sides: { title: string; icon: ReactNode; points: string[]; example: string; note: string; tone: string }[] = [
-  { title: 'You own it: earn from it', icon: <HandCoins size={22} />, tone: 'border-gold/50 bg-gold/10', points: ['Set your own price per day.', 'Approve every request yourself.', 'The borrower pays you directly.'], example: `${formatMoney(600)} × 3 days = ${formatMoney(1800)}`, note: 'Lending a camera for one weekend trip' },
-  { title: 'You need it: skip buying it', icon: <PiggyBank size={22} />, tone: 'border-info/30 bg-info/8', points: ['Pay only for the days you use it.', 'See the full price before you ask.', 'Collect it nearby, from a real neighbour.'], example: `${formatMoney(250)} instead of ${formatMoney(9500)}`, note: 'Borrowing a drill for a day instead of buying one' },
+  { title: 'You own it: earn from it', icon: <HandCoins size={22} />, tone: 'border-gold/50 bg-gold/10', points: ['Set your own price per day.', 'Approve every request yourself.', 'Paid to your balance after each return.'], example: `${formatMoney(600)} × 3 days = ${formatMoney(1800)}`, note: 'Lending a camera for one weekend trip' },
+  { title: 'You need it: skip buying it', icon: <PiggyBank size={22} />, tone: 'border-info/30 bg-info/8', points: ['Pay only for the days you use it.', 'Your money is held until the item is back.', 'Collect it nearby, from a real neighbour.'], example: `${formatMoney(250)} instead of ${formatMoney(9500)}`, note: 'Borrowing a drill for a day instead of buying one' },
 ];
 
 function LeadItem({ item }: { item: ItemSummary }) {

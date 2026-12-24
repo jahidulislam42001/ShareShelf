@@ -4,6 +4,7 @@ import './handlers/auth';
 import './handlers/community';
 import './handlers/items';
 import { runReminders } from './handlers/borrowing';
+import './handlers/payments';
 import './handlers/staff';
 import { createMockAdapter } from './server';
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { borrowingStatusLabels, listingStatusLabels, membershipStatusLabels, reportStatusLabels } from '@/shared/lib/labels';
-import type { BorrowingStatus, ListingStatus, MembershipStatus, ReportStatus } from '@/shared/types/domain';
+import type { BorrowingStatus, BorrowingSummary, ListingStatus, MembershipStatus, ReportStatus } from '@/shared/types/domain';
 import { cn } from '@/shared/utils/cn';
 
 export type Tone = 'neutral' | 'gold' | 'success' | 'danger' | 'info';
@@ -19,8 +19,9 @@ const borrowingTones: Record<BorrowingStatus, Tone> = {
   PENDING: 'gold', APPROVED: 'info', REJECTED: 'neutral', CANCELLED: 'neutral', HANDOVER_PENDING: 'info',
   BORROWED: 'success', RETURN_REQUESTED: 'gold', RETURNED: 'neutral', DISPUTED: 'danger',
 };
-export function BorrowingBadge({ status, overdue }: { status: BorrowingStatus; overdue?: boolean }) {
+export function BorrowingBadge({ borrowing: { status, overdue, payment } }: { borrowing: Pick<BorrowingSummary, 'status' | 'overdue' | 'payment'> }) {
   if (overdue) return <Badge tone="danger">Overdue</Badge>;
+  if (status === 'APPROVED') return payment ? <Badge tone="success">Paid</Badge> : <Badge tone="gold">Waiting for payment</Badge>;
   return <Badge tone={borrowingTones[status]}>{borrowingStatusLabels[status]}</Badge>;
 }
 const listingTones: Record<ListingStatus, Tone> = { DRAFT: 'neutral', AVAILABLE: 'success', PAUSED: 'gold', ARCHIVED: 'neutral' };

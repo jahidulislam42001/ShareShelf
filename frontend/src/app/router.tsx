@@ -28,6 +28,7 @@ const ProfilePage = lazy(() => import('@/features/profile/pages/ProfilePage'));
 const DashboardPage = lazy(() => import('@/features/home/pages/DashboardPage'));
 const BorrowingsPage = lazy(() => import('@/features/borrowing/pages/BorrowingsPage'));
 const BorrowingPage = lazy(() => import('@/features/borrowing/pages/BorrowingPage'));
+const PaymentsPage = lazy(() => import('@/features/payments/pages/PaymentsPage'));
 const SavedPage = lazy(() => import('@/features/saved/pages/SavedPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'));
 const MyReportsPage = lazy(() => import('@/features/reports/pages/MyReportsPage'));
@@ -72,6 +73,7 @@ export const routes: RouteObject[] = [{
         { path: '/my-items', element: <MyItemsPage /> },
         { path: '/borrowings', element: <BorrowingsPage /> },
         { path: '/borrowings/:id', element: <BorrowingPage /> },
+        { path: '/payments', element: <PaymentsPage /> },
         { path: '/saved', element: <SavedPage /> },
         { path: '/notifications', element: <NotificationsPage /> },
         { path: '/profile', element: <ProfilePage /> },

@@ -5,7 +5,7 @@ import { FindPanel, HandoverPanel, RequestPanel } from './StepPanels';
 const steps = [
   { icon: <Search size={20} />, title: 'Find it nearby', text: 'Search the shelves of your own neighbourhood first, then the ones next door, then the rest of the city. Every item shows its price per day.', panel: <FindPanel /> },
   { icon: <CalendarDays size={20} />, title: 'Ask for the days you need', text: 'Pick open dates in the item’s calendar and see the full price before you send anything. The owner approves or declines, and approved dates can’t be double-booked.', panel: <RequestPanel /> },
-  { icon: <Handshake size={20} />, title: 'Meet, pay, bring it back', text: 'Agree on a public meeting point and pay the owner directly when you collect the item. Record the condition with photos, confirm the handover on both sides, and do the same when it comes home.', panel: <HandoverPanel /> },
+  { icon: <Handshake size={20} />, title: 'Pay, meet, bring it back', text: 'Pay on ShareShelf, then agree on a public meeting point. We hold the money until the item is back, and the owner gets it then. Record the condition with photos, confirm the handover on both sides, and do the same when it comes home.', panel: <HandoverPanel /> },
 ];
 export function HowItWorks() {
   return (

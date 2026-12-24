@@ -39,7 +39,7 @@ function LoadedForm({ item, availability }: { item: ItemDetail; availability: Av
       <TextAreaField label="Message to the owner" rows={3} placeholder="What do you need it for?" error={errors.message?.message} {...register('message')} />
       <FormError error={request.error} />
       <Button type="submit" className="w-full" loading={request.isPending}>Request to borrow</Button>
-      <p className="text-center text-[13px] text-muted">You pay nothing now. The owner decides first, and you pay them when you collect the item.</p>
+      <p className="text-center text-[13px] text-muted">You pay nothing now. If the owner approves, you pay here on ShareShelf.</p>
     </form>
   );
 }

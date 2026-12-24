@@ -86,10 +86,14 @@ export interface CurrentUser extends UserRef {
   createdAt: Instant;
 }
 
-/** Counted from loans that were handed over. `expected` covers approved loans that haven't started. */
 export interface MoneySummary {
+  /** Released to this person as an owner, whether or not it was withdrawn. */
   earned: number;
-  expected: number;
+  /** Paid by borrowers and held by the site until the return. */
+  held: number;
+  /** Earned and not yet withdrawn. */
+  balance: number;
+  /** Paid for loans, without refunds. */
   spent: number;
   /** What the borrowed items cost to buy, minus what was paid to borrow them. */
   saved: number;
@@ -202,6 +206,29 @@ export interface Handover {
   borrowerConfirmedAt: Instant | null;
 }
 
+export type PaymentMethod = 'BKASH' | 'NAGAD' | 'CARD';
+export type PayoutMethod = 'BKASH' | 'NAGAD' | 'BANK';
+/** The site holds a payment until the item is returned, then releases it to the owner. A cancelled loan is refunded in full. */
+export type PaymentStatus = 'HELD' | 'RELEASED' | 'REFUNDED';
+export interface Payment {
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  paidAt: Instant;
+  /** When it was released or refunded. */
+  settledAt: Instant | null;
+}
+export type TransactionKind = 'PAYMENT' | 'REFUND' | 'HELD' | 'EARNING' | 'WITHDRAWAL';
+/** One line in a person's payment history, seen from their side. */
+export interface Transaction {
+  id: string;
+  kind: TransactionKind;
+  amount: number;
+  method: PaymentMethod | PayoutMethod | null;
+  borrowing: { id: UUID; itemTitle: string } | null;
+  createdAt: Instant;
+}
+
 export interface BorrowingEvent {
   id: UUID;
   type: string;
@@ -222,6 +249,8 @@ export interface BorrowingSummary {
   /** The daily price when the request was sent. Later price changes don't affect it. */
   pricePerDay: number;
   totalPrice: number;
+  /** Null until the borrower has paid. */
+  payment: Payment | null;
   createdAt: Instant;
 }
 
@@ -299,6 +328,7 @@ export type NotificationType =
   | 'REQUEST_APPROVED'
   | 'REQUEST_REJECTED'
   | 'REQUEST_CANCELLED'
+  | 'PAYMENT'
   | 'HANDOVER_UPDATE'
   | 'RETURN_DUE'
   | 'OVERDUE'

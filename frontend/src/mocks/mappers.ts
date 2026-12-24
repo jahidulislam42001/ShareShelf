@@ -1,8 +1,8 @@
 import { rangesOverlap, today } from '@/shared/lib/dates';
-import { rentalTotal } from '@/shared/lib/money';
+import { formatMoney, rentalTotal } from '@/shared/lib/money';
 import type {
   AdminUser, Area, AreaRef, BlockedPeriod, BorrowingDetail, BorrowingStatus, BorrowingSummary, Category, Community, CommunityDetail, CurrentUser, ItemDetail,
-  ItemSummary, Membership, MoneySummary, MyItem, NotificationType, Proximity, PublicProfile, Report, Review, UserRef,
+  ItemSummary, Membership, MoneySummary, MyItem, NotificationType, Proximity, PublicProfile, Report, Review, Transaction, TransactionKind, UserRef,
 } from '@/shared/types/domain';
 import { db, newId, now, type AreaRow, type BorrowingRow, type CategoryRow, type ItemRow, type ReportRow, type ReviewRow, type UserRow } from './db';
 import { forbidden, notFound } from './server';
@@ -132,20 +132,44 @@ export const toItemDetail = (row: ItemRow, viewer: UserRow | null): ItemDetail =
 });
 
 /* ---------- Borrowing ---------- */
-const totalOf = (b: BorrowingRow) => rentalTotal(b.pricePerDay, b.startDate, b.returnDate);
+export const totalOf = (b: BorrowingRow) => rentalTotal(b.pricePerDay, b.startDate, b.returnDate);
 const sum = (rows: BorrowingRow[]) => rows.reduce((total, b) => total + totalOf(b), 0);
-/** The borrower pays at the handover, so a loan counts as paid once both sides confirmed it. */
-const isPaid = (b: BorrowingRow) => !!b.handover?.borrowerConfirmedAt && b.status !== 'CANCELLED';
-export const toMyItem = (row: ItemRow, viewer: UserRow): MyItem => ({ ...toItemSummary(row, viewer), earned: sum(db.borrowings.filter((b) => b.itemId === row.id && isPaid(b))) });
+const isReleased = (b: BorrowingRow) => b.payment?.status === 'RELEASED';
+const wasBorrowed = (b: BorrowingRow) => !!b.handover?.borrowerConfirmedAt && b.status !== 'CANCELLED';
+/** Money leaves the site's hands here: to the owner after a return, or back to the borrower after a cancellation. */
+export function settlePayment(b: BorrowingRow): void {
+  if (b.payment?.status !== 'HELD' || (b.status !== 'RETURNED' && b.status !== 'CANCELLED')) return;
+  const released = b.status === 'RETURNED';
+  Object.assign(b.payment, { status: released ? 'RELEASED' : 'REFUNDED', settledAt: now() });
+  const amount = formatMoney(b.payment.amount);
+  if (released) notify(b.ownerId, 'PAYMENT', `You earned ${amount}`, 'It is in your balance now.', '/payments');
+  else notify(b.borrowerId, 'PAYMENT', `${amount} was refunded`, 'You got the full amount back.', '/payments');
+}
+export const toMyItem = (row: ItemRow, viewer: UserRow): MyItem => ({ ...toItemSummary(row, viewer), earned: sum(db.borrowings.filter((b) => b.itemId === row.id && isReleased(b))) });
 export function toMoneySummary(userId: string): MoneySummary {
   const lent = db.borrowings.filter((b) => b.ownerId === userId);
-  const borrowed = db.borrowings.filter((b) => b.borrowerId === userId && isPaid(b));
+  const borrowed = db.borrowings.filter((b) => b.borrowerId === userId && wasBorrowed(b));
   const known = db.items.filter((i) => i.purchasePrice !== null && borrowed.some((b) => b.itemId === i.id));
+  const earned = sum(lent.filter(isReleased));
   const paidForKnown = sum(borrowed.filter((b) => known.some((i) => i.id === b.itemId)));
   return {
-    earned: sum(lent.filter(isPaid)), expected: sum(lent.filter((b) => b.status === 'APPROVED' || (b.status === 'HANDOVER_PENDING' && !isPaid(b)))), spent: sum(borrowed),
+    earned, held: sum(lent.filter((b) => b.payment?.status === 'HELD')),
+    balance: earned - db.withdrawals.filter((w) => w.userId === userId).reduce((total, w) => total + w.amount, 0),
+    spent: sum(db.borrowings.filter((b) => b.borrowerId === userId && b.payment && b.payment.status !== 'REFUNDED')),
     saved: Math.max(0, known.reduce((total, i) => total + (i.purchasePrice ?? 0), 0) - paidForKnown),
   };
+}
+export function toTransactions(userId: string): Transaction[] {
+  const loans = db.borrowings.flatMap((b): Transaction[] => {
+    if (!b.payment || (b.borrowerId !== userId && b.ownerId !== userId)) return [];
+    const { amount, method, status, paidAt, settledAt } = b.payment;
+    const borrowing = { id: b.id, itemTitle: db.items.find((i) => i.id === b.itemId)?.title ?? 'Removed item' };
+    const line = (kind: TransactionKind, createdAt: string, shown: Transaction['method'] = null): Transaction => ({ id: `${b.id}-${kind}`, kind, amount, method: shown, borrowing, createdAt });
+    if (b.ownerId === userId) return status === 'REFUNDED' ? [] : [status === 'RELEASED' ? line('EARNING', settledAt ?? paidAt) : line('HELD', paidAt)];
+    return [line('PAYMENT', paidAt, method), ...(status === 'REFUNDED' ? [line('REFUND', settledAt ?? paidAt, method)] : [])];
+  });
+  const withdrawn = db.withdrawals.filter((w) => w.userId === userId).map(({ id, amount, method, createdAt }): Transaction => ({ id, kind: 'WITHDRAWAL', amount, method, borrowing: null, createdAt }));
+  return [...loans, ...withdrawn].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 export function toBorrowingSummary(b: BorrowingRow): BorrowingSummary {
   const item = db.items.find((i) => i.id === b.itemId);
@@ -153,7 +177,7 @@ export function toBorrowingSummary(b: BorrowingRow): BorrowingSummary {
   return {
     id: b.id, item: { id: item.id, title: item.title, coverImageUrl: item.images[0]?.url ?? null, category: categoryRef(findCategory(item.categoryId)), area: areaRef(findArea(item.areaId)) },
     borrower: userRef(b.borrowerId), owner: userRef(b.ownerId), startDate: b.startDate, returnDate: b.returnDate, status: b.status,
-    overdue: b.status === 'BORROWED' && b.returnDate < today(), pricePerDay: b.pricePerDay, totalPrice: totalOf(b), createdAt: b.createdAt,
+    overdue: b.status === 'BORROWED' && b.returnDate < today(), pricePerDay: b.pricePerDay, totalPrice: totalOf(b), payment: b.payment, createdAt: b.createdAt,
   };
 }
 export const toBorrowingDetail = (b: BorrowingRow, viewer: UserRow): BorrowingDetail => ({

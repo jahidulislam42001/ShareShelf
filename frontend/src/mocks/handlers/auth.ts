@@ -1,5 +1,5 @@
 import { db, newId, now, type UserRow } from '../db';
-import { findArea, isBlocked, toCurrentUser, toItemSummary, toMoneySummary, toPublicProfile, toReview, findUser, isCommunity, canView, userRef } from '../mappers';
+import { findArea, isBlocked, toCurrentUser, toItemSummary, toPublicProfile, toReview, findUser, isCommunity, canView, userRef } from '../mappers';
 import { HttpError, conflict, forbidden, invalid, paginate, route } from '../server';
 import { storeImages, stringList, text } from './util';
 
@@ -85,7 +85,6 @@ route('PUT', '/users/me/password', ({ user, body }) => {
   if (user.password !== body.currentPassword) throw invalid('currentPassword', 'This isn’t your current password.');
   user.password = checkPassword(text(body, 'newPassword', { label: 'Password' }), 'newPassword');
 });
-route('GET', '/users/me/earnings', ({ user }) => toMoneySummary(user.id));
 route('GET', '/users/me/blocks', ({ user }) => db.blocks.filter((b) => b.blockerId === user.id).map((b) => userRef(b.blockedId)));
 route('GET', '/users/:id', ({ params, viewer }) => toPublicProfile(findUser(params.id ?? ''), viewer));
 route('GET', '/users/:id/reviews', ({ params, query }) => {

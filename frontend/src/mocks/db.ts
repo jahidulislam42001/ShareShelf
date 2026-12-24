@@ -1,7 +1,7 @@
 import { storage } from '@/shared/lib/storage';
 import type {
   AccountStatus, AreaType, BorrowingStatus, ConditionStage, Handover, ItemCondition, ItemVisibility, JoinPolicy, ListingStatus,
-  MembershipStatus, MembershipType, NotificationType, ReportCategory, ReportStatus, ReportTarget, Role,
+  MembershipStatus, MembershipType, NotificationType, Payment, PayoutMethod, ReportCategory, ReportStatus, ReportTarget, Role,
 } from '@/shared/types/domain';
 import { seed } from './seed';
 
@@ -13,11 +13,12 @@ export interface ImageRow { id: string; url: string }
 export interface ItemRow { id: string; ownerId: string; title: string; description: string; instructions: string; categoryId: string; condition: ItemCondition; status: ListingStatus; areaId: string; visibility: ItemVisibility; visibleAreaIds: string[]; maxBorrowDays: number; pricePerDay: number; purchasePrice: number | null; images: ImageRow[]; createdAt: string }
 export interface BlackoutRow { id: string; itemId: string; startDate: string; endDate: string }
 export interface EventRow { id: string; type: string; message: string; actorId: string; createdAt: string }
-export interface BorrowingRow { id: string; itemId: string; borrowerId: string; ownerId: string; startDate: string; returnDate: string; pricePerDay: number; status: BorrowingStatus; message: string; rejectionReason: string | null; disputeReason: string | null; handover: Handover | null; events: EventRow[]; createdAt: string }
+export interface BorrowingRow { id: string; itemId: string; borrowerId: string; ownerId: string; startDate: string; returnDate: string; pricePerDay: number; status: BorrowingStatus; message: string; rejectionReason: string | null; disputeReason: string | null; handover: Handover | null; payment: Payment | null; events: EventRow[]; createdAt: string }
 export interface ConditionRow { id: string; borrowingId: string; stage: ConditionStage; condition: ItemCondition; description: string; existingDamage: string; images: ImageRow[]; authorId: string; createdAt: string }
 export interface ReviewRow { id: string; borrowingId: string; authorId: string; subjectId: string; reliability: number; communication: number; itemCondition: number; overall: number; comment: string; createdAt: string }
 export interface NotificationRow { id: string; userId: string; type: NotificationType; title: string; body: string; link: string | null; read: boolean; createdAt: string }
 export interface ReportRow { id: string; reporterId: string; targetType: ReportTarget; targetId: string; category: ReportCategory; description: string; status: ReportStatus; areaId: string | null; history: { id: string; status: ReportStatus; note: string; actorId: string; createdAt: string }[]; createdAt: string }
+export interface WithdrawalRow { id: string; userId: string; amount: number; method: PayoutMethod; createdAt: string }
 export interface EmailRow { id: string; to: string; subject: string; body: string; link: string; token: string; purpose: 'VERIFY' | 'RESET'; used: boolean; createdAt: string }
 
 export interface Database {
@@ -29,6 +30,7 @@ export interface Database {
   items: ItemRow[];
   blackouts: BlackoutRow[];
   borrowings: BorrowingRow[];
+  withdrawals: WithdrawalRow[];
   conditionReports: ConditionRow[];
   reviews: ReviewRow[];
   notifications: NotificationRow[];
@@ -40,7 +42,7 @@ export interface Database {
   emails: EmailRow[];
 }
 
-const KEY = 'shareshelf.mockdb.v2';
+const KEY = 'shareshelf.mockdb.v3';
 export const db: Database = seed();
 
 export function loadPersisted(): void {

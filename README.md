@@ -1,6 +1,6 @@
 # ShareShelf
 
-Neighbours earn money by lending things they own, and save money by borrowing instead of buying. Owners set a price per day, and borrowers pay them directly at the handover.
+Neighbours earn money by lending things they own, and save money by borrowing instead of buying. Owners set a price per day, and borrowers pay through the site, which holds the money until the item is returned.
 
 **Current state: frontend only.** There is no backend in this repository yet. The app runs on a simulated API inside the browser, with fictional people and items. Every screen calls the REST contract in [docs/api-contract.md](docs/api-contract.md), so a real server can replace the simulation without changing the screens.
 
@@ -46,6 +46,7 @@ The dev server then forwards `/api` and `/uploads` to that address. A production
 - Communities based on real areas, with open joining or moderator approval
 - Listings with photos, visibility by area, drafts, pausing and closed dates
 - A price per day on every item, the full price before a request is sent, and what each person has earned and saved
+- Payment through the site after approval, held until the return, with refunds, a balance, withdrawals and a history
 - Search with area-first ordering, filters, sorting and pages
 - Borrowing from request to review: approval, handover plan, both-sided confirmation, condition reports, return, disputes
 - Notifications, saved items, public profiles, reviews, blocking and reporting
@@ -54,7 +55,7 @@ The dev server then forwards `/api` and `/uploads` to that address. A production
 
 ## Known limits
 
-- The site does not handle payments. People pay each other directly, and earnings are counted from confirmed handovers.
+- Payments and withdrawals are simulated. No payment provider is connected, no real money moves, and the app never asks for card, wallet or bank details.
 - Emails are not sent. Notifications and return reminders are simulated.
 - The simulated server runs in the browser, so its permission checks are for demonstration. The real server must enforce every rule in [docs/business-rules.md](docs/business-rules.md).
 - Uploaded photos stay in the browser’s storage and can fill it up. If that happens, changes last only until the page is reloaded.

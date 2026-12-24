@@ -5,12 +5,12 @@ import { useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { useBorrowings } from '@/features/borrowing/hooks/useBorrowing';
 import { BorrowingRow } from '@/features/borrowing/components/BorrowingRow';
 import { ItemGrid } from '@/features/items/components/ItemCard';
+import { MoneyTiles } from '@/features/payments/components/MoneyTiles';
 import { useItemSearch } from '@/features/search/hooks/useItemSearch';
 import { ButtonLink } from '@/shared/components/Button';
 import { SceneBanner } from '@/shared/components/Layout';
 import { EmptyState, LoadingBlock, QueryView } from '@/shared/components/States';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
-import { MoneyTiles } from '../components/MoneyTiles';
 import type { BorrowingStatus, BorrowingSummary } from '@/shared/types/domain';
 import { plural } from '@/shared/utils/plural';
 
@@ -18,8 +18,8 @@ const Section = ({ title, to, link, children }: { title: string; to: string; lin
   <section><div className="mb-4 flex items-center justify-between gap-4"><h2 className="text-2xl">{title}</h2><Link to={to} className="flex shrink-0 items-center gap-1.5 text-sm font-medium text-accent hover:underline">{link}<ArrowRight size={15} /></Link></div>{children}</section>
 );
 /** Loans where this person has the next move come first. */
-const ownerTurn: BorrowingStatus[] = ['PENDING', 'RETURN_REQUESTED', 'APPROVED'];
-const urgent = (b: BorrowingSummary, side: 'incoming' | 'outgoing') => (side === 'incoming' ? ownerTurn.includes(b.status) : b.overdue || b.status === 'APPROVED');
+const ownerTurn: BorrowingStatus[] = ['PENDING', 'RETURN_REQUESTED'];
+const urgent = (b: BorrowingSummary, side: 'incoming' | 'outgoing') => (side === 'incoming' ? ownerTurn.includes(b.status) || (b.status === 'APPROVED' && !!b.payment) : b.overdue || b.status === 'APPROVED');
 const sorted = (rows: BorrowingSummary[], side: 'incoming' | 'outgoing') => [...rows].sort((a, b) => Number(urgent(b, side)) - Number(urgent(a, side))).slice(0, 4);
 
 export default function DashboardPage() {
@@ -30,8 +30,9 @@ export default function DashboardPage() {
   const nearby = useItemSearch({ size: 9, available: true });
   const waiting = incoming.data?.content.filter((b) => b.status === 'PENDING').length ?? 0;
   const overdue = outgoing.data?.content.filter((b) => b.overdue).length ?? 0;
+  const unpaid = outgoing.data?.content.filter((b) => b.status === 'APPROVED' && !b.payment).length ?? 0;
   const pending = !user.primaryArea && user.memberships.some((m) => m.status === 'PENDING');
-  const summary = [overdue && `${plural(overdue, 'item')} to return now`, waiting && `${plural(waiting, 'request')} to answer`].filter(Boolean).join(' and ');
+  const summary = new Intl.ListFormat('en-GB').format([overdue && `${plural(overdue, 'item')} to return now`, unpaid && `${plural(unpaid, 'loan')} to pay for`, waiting && `${plural(waiting, 'request')} to answer`].filter((s) => typeof s === 'string'));
   return (
     <div className="space-y-12">
       <div className="space-y-5">

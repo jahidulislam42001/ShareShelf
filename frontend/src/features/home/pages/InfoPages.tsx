@@ -18,8 +18,8 @@ export function HowItWorksPage() {
 }
 
 const advice: [string, string[]][] = [
-  ['Before you meet', ['Read the other person’s reviews and profile.', 'Choose a busy public place in daylight: a library, a café, a station or the community gate.', 'Keep plans inside ShareShelf. You never have to give out your phone number.', 'Don’t write your home address in a listing, a message or a meeting point.']],
-  ['At the handover', ['Look at the item together and compare it with the condition report.', 'Try it before you leave, if you can.', 'Pay the owner only when you have the item in your hands, and never in advance.', 'Confirm the handover in the app only once the item has changed hands.']],
+  ['Before you meet', ['Read the other person’s reviews and profile.', 'Choose a busy public place in daylight: a library, a café, a station or the community gate.', 'Pay only on ShareShelf. Money sent outside the site can’t be held or refunded.', 'Keep plans inside ShareShelf. You never have to give out your phone number.', 'Don’t write your home address in a listing, a message or a meeting point.']],
+  ['At the handover', ['Look at the item together and compare it with the condition report.', 'Try it before you leave, if you can.', 'Confirm the handover in the app only once the item has changed hands.']],
   ['If something goes wrong', ['Raise a concern on the borrowing. A moderator for the area will review it.', 'Report listings or people that break the rules.', 'Block anyone you don’t want to hear from.', 'If you are in danger, contact your local emergency services first.']],
 ];
 export function SafetyPage() {

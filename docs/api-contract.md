@@ -23,7 +23,6 @@ Endpoints marked * were added while building the frontend and are not in the ori
 | POST `/auth/forgot-password`, `/auth/reset-password` | Password reset |
 | GET, PATCH `/users/me` | Own profile |
 | POST `/users/me/avatar`*, PUT `/users/me/password`*, GET `/users/me/blocks`* | Photo, password, blocked people |
-| GET `/users/me/earnings`* | `earned`, `expected`, `spent`, `saved` |
 | GET `/users/{id}`, `/users/{id}/reviews`, `/users/{id}/items`* | Public profile |
 | POST, DELETE `/users/{id}/block`* | Block and unblock |
 
@@ -49,7 +48,7 @@ A community and its area share the same id.
 | POST `/items/{id}/unavailable-periods`*, DELETE `/items/{id}/unavailable-periods/{periodId}`* | Owner's closed dates |
 | GET `/saved-items`; POST, DELETE `/saved-items/{itemId}` | Saved items |
 
-Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `pricePerDay`, fixed when the request is sent, and `totalPrice`. Amounts are whole taka.
+Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `pricePerDay`, fixed when the request is sent, `totalPrice`, and `payment` (null until paid). Amounts are whole taka.
 
 ## Borrowing
 | Method and path | Purpose |
@@ -62,6 +61,16 @@ Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `price
 | POST `/borrowings/{id}/request-return`, `/confirm-return`, `/dispute` | Return, or raise a concern |
 | GET, POST `/borrowings/{id}/condition-reports`; POST `/borrowings/{id}/condition-reports/{reportId}/images`* | Condition |
 | POST `/borrowings/{id}/reviews` | Review |
+
+## Payments
+| Method and path | Purpose |
+| --- | --- |
+| POST `/borrowings/{id}/pay`* | `method` (BKASH, NAGAD, CARD). Answers `{ redirectUrl }`, the provider's page to open, or null when the payment is already complete, as in the simulation |
+| GET `/payments/summary`* | `earned`, `held`, `balance`, `spent`, `saved` |
+| GET `/payments`* | History, one line per payment, refund, held amount, earning or withdrawal |
+| POST `/payments/withdrawals`* | Withdraws the balance, with `method` (BKASH, NAGAD, BANK) |
+
+`payment` has `method`, `status` (HELD, RELEASED, REFUNDED), `amount`, `paidAt` and `settledAt`. The server also needs a webhook for the provider's confirmation, which the frontend doesn't call.
 
 ## Notifications and reports
 | Method and path | Purpose |

@@ -101,7 +101,7 @@ function Dispute({ borrowing: b }: { borrowing: BorrowingDetail }) {
       <p className="mt-4 text-[15px]">{b.disputeReason}</p>
       <div className="mt-5 flex flex-wrap gap-2"><Button size="sm" onClick={() => setOpen(true)}>Resolve</Button><ButtonLink to={`/borrowings/${b.id}`} size="sm" variant="outline">See the borrowing</ButtonLink></div>
       {open && <DecisionDialog title="Resolve dispute" intro="Both people see your note." label="Outcome" onClose={close} loading={resolve.isPending} error={resolve.error} onSubmit={(outcome, note) => resolve.mutate({ id: b.id, outcome: outcome as DisputeOutcome, note })}
-        options={[{ value: 'RETURNED', label: 'Item is back, close as returned' }, { value: 'BORROWED', label: 'Loan continues' }, { value: 'CANCELLED', label: 'Cancel the borrowing' }]} />}
+        options={[{ value: 'RETURNED', label: 'Item is back, pay the owner' }, { value: 'BORROWED', label: 'Loan continues' }, { value: 'CANCELLED', label: 'Cancel and refund the borrower' }]} />}
     </Card>
   );
 }

@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, Bookmark, Boxes, ChartNoAxesColumn, Flag, FolderTree, History, House, LogOut, MapPinned, Menu, Plus, Search, ShieldCheck, Tags, UserRound, Users, X } from 'lucide-react';
+import { ArrowLeftRight, Bell, Bookmark, Boxes, ChartNoAxesColumn, Flag, FolderTree, History, House, LogOut, MapPinned, Menu, Plus, Search, ShieldCheck, Tags, UserRound, Users, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, useCurrentUser } from '@/features/auth/hooks/useAuth';
@@ -16,7 +16,7 @@ interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean }
 const s = 18;
 const groups: { title: string; roles?: Role[]; items: NavItem[] }[] = [
   { title: 'Discover', items: [{ to: '/dashboard', label: 'Dashboard', icon: <House size={s} /> }, { to: '/browse', label: 'Browse items', icon: <Search size={s} /> }, { to: '/communities', label: 'Communities', icon: <MapPinned size={s} /> }] },
-  { title: 'My shelf', items: [{ to: '/borrowings', label: 'Borrowing and lending', icon: <ArrowLeftRight size={s} /> }, { to: '/my-items', label: 'My items', icon: <Boxes size={s} /> }, { to: '/saved', label: 'Saved items', icon: <Bookmark size={s} /> }, { to: '/my-reports', label: 'My reports', icon: <Flag size={s} /> }] },
+  { title: 'My shelf', items: [{ to: '/borrowings', label: 'Borrowing and lending', icon: <ArrowLeftRight size={s} /> }, { to: '/my-items', label: 'My items', icon: <Boxes size={s} /> }, { to: '/payments', label: 'Payments', icon: <Wallet size={s} /> }, { to: '/saved', label: 'Saved items', icon: <Bookmark size={s} /> }, { to: '/my-reports', label: 'My reports', icon: <Flag size={s} /> }] },
   { title: 'Moderation', roles: ['MODERATOR', 'ADMIN'], items: [{ to: '/moderation', label: 'Reports and requests', icon: <ShieldCheck size={s} /> }] },
   { title: 'Administration', roles: ['ADMIN'], items: [{ to: '/admin', label: 'Statistics', icon: <ChartNoAxesColumn size={s} />, end: true }, { to: '/admin/users', label: 'Users', icon: <Users size={s} /> }, { to: '/admin/areas', label: 'Areas', icon: <FolderTree size={s} /> }, { to: '/admin/categories', label: 'Categories', icon: <Tags size={s} /> }, { to: '/admin/audit-logs', label: 'Audit log', icon: <History size={s} /> }] },
 ];

@@ -1,7 +1,7 @@
 import type { AccountStatus, AreaType, JoinPolicy, ReportCategory, ReportStatus, ReportTarget, Role } from '@/shared/types/domain';
 import { today } from '@/shared/lib/dates';
 import { db, newId, now, type AreaRow } from '../db';
-import { areaRef, audit, descendantIds, findArea, findCategory, findItem, findUser, isCommunity, moderates, notify, primaryAreaId, requireAdmin, requireStaff, toAdminUser, toArea, toBorrowingDetail, toCategory, toReport, userRef } from '../mappers';
+import { areaRef, audit, descendantIds, findArea, findCategory, findItem, findUser, isCommunity, moderates, notify, primaryAreaId, requireAdmin, requireStaff, settlePayment, toAdminUser, toArea, toBorrowingDetail, toCategory, toReport, userRef } from '../mappers';
 import { forbidden, invalid, notFound, paginate, route, type Context } from '../server';
 import { oneOf, stringList, text } from './util';
 
@@ -66,6 +66,7 @@ route('POST', '/admin/disputes/:id/resolve', ({ user, params, body }) => {
   b.status = outcome;
   b.events.push({ id: newId(), type: 'DISPUTE_RESOLVED', message: `Resolved the dispute: ${note}`, actorId: user.id, createdAt: now() });
   [b.ownerId, b.borrowerId].forEach((id) => notify(id, 'DISPUTE', 'The dispute was resolved', note, `/borrowings/${b.id}`));
+  settlePayment(b);
   audit(user, 'DISPUTE_RESOLVED', note);
 });
 

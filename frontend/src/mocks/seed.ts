@@ -1,5 +1,5 @@
 import { addDays, today } from '@/shared/lib/dates';
-import type { AreaType, BorrowingStatus, Handover, ItemCondition, ItemVisibility, ListingStatus } from '@/shared/types/domain';
+import type { AreaType, BorrowingStatus, Handover, ItemCondition, ItemVisibility, ListingStatus, Payment, PaymentMethod } from '@/shared/types/domain';
 import type { AreaRow, BorrowingRow, Database, EventRow, ItemRow, MembershipRow, UserRow } from './db';
 
 /** Password of every fictional account below. These accounts exist only in the simulated backend. */
@@ -126,6 +126,10 @@ export function seed(): Database {
     placeType: 'LIBRARY', placeLabel: 'Community library, front desk', scheduledAt: ahead(days, 17), note: 'I will be there after work.', proposedBy: user(proposedBy),
     acceptedAt: done ? ago(1) : null, ownerConfirmedAt: done ? ago(1) : null, borrowerConfirmedAt: done ? ago(1) : null,
   });
+  /** Paid shortly after approval, and released once the item was back. */
+  const paid = (itemNo: number, from: number, to: number, method: PaymentMethod, released = false): Payment => ({
+    method, status: released ? 'RELEASED' : 'HELD', amount: (prices[itemNo - 1]?.[0] ?? 0) * (to - from + 1), paidAt: ago(Math.max(0.2, 2 - from) * 0.7), settledAt: released ? ago(-to) : null,
+  });
   const borrow = (itemNo: number, borrower: number, from: number, to: number, status: BorrowingStatus, message: string, extra: Partial<BorrowingRow> = {}) => {
     const row = items[itemNo - 1];
     if (!row) return;
@@ -133,31 +137,32 @@ export function seed(): Database {
     const asked = Math.max(0.2, 2 - from);
     const events = [event('REQUESTED', 'Sent a borrowing request', borrower, asked)];
     if (status !== 'PENDING') events.push(event('APPROVED', 'Approved the request', owner, asked * 0.8));
+    if (extra.payment) events.push(event('PAID', 'Paid for the loan', borrower, asked * 0.7));
     if (extra.handover?.ownerConfirmedAt) events.push(event('HANDED_OVER', 'Confirmed handing over the item', owner, -from), event('RECEIVED', 'Confirmed receiving the item', borrower, -from));
     if (status === 'RETURN_REQUESTED') events.push(event('RETURN_REQUESTED', 'Asked to return the item', borrower, 0.1));
     if (status === 'RETURNED') events.push(event('RETURN_REQUESTED', 'Asked to return the item', borrower, -to), event('RETURNED', 'Confirmed the return', owner, -to));
     if (status === 'DISPUTED') events.push(event('DISPUTED', 'Raised a concern', owner, 1));
     borrowings.push({
       id: uid(6, borrowings.length + 1), itemId: row.id, borrowerId: user(borrower), ownerId: row.ownerId, startDate: addDays(start, from), returnDate: addDays(start, to), pricePerDay: row.pricePerDay, status, message,
-      rejectionReason: null, disputeReason: null, handover: null, events, createdAt: ago(asked), ...extra,
+      rejectionReason: null, disputeReason: null, handover: null, payment: null, events, createdAt: ago(asked), ...extra,
     });
   };
   borrow(1, 4, 2, 5, 'PENDING', 'Hi Nadia, my sister has an exam this week and hers just broke.');
   borrow(1, 9, 3, 6, 'PENDING', 'I need one for a statistics test. I can collect it any evening.');
   borrow(2, 1, 1, 4, 'APPROVED', 'For our department photo walk. I will keep it in the bag.');
-  borrow(12, 1, -3, -1, 'BORROWED', 'Film night with my cousins.', { handover: handover(2, -3, true) });
-  borrow(4, 1, -2, 3, 'BORROWED', 'Repotting the balcony plants.', { handover: handover(4, -2, true) });
-  borrow(13, 6, -6, 1, 'RETURN_REQUESTED', 'Studio submission is close and I need a T-square.', { handover: handover(6, -6, true) });
-  borrow(3, 1, -30, -28, 'RETURNED', 'Putting up two shelves.', { handover: handover(5, -30, true) });
-  borrow(1, 5, -50, -45, 'RETURNED', 'For a night course.', { handover: handover(1, -50, true) });
-  borrow(8, 2, -20, -15, 'RETURNED', 'Long exposure shots by the river.', { handover: handover(8, -20, true) });
-  borrow(6, 4, -40, -30, 'RETURNED', 'Learning a song for a wedding.', { handover: handover(6, -40, true) });
-  borrow(9, 10, -5, -2, 'DISPUTED', 'Office match.', { handover: handover(9, -5, true), disputeReason: 'One bat came back with a cracked handle, and we don’t agree on whether it was there before.' });
-  borrow(20, 6, 6, 10, 'HANDOVER_PENDING', 'Weekend trip with classmates.', { handover: handover(2, 5, false) });
+  borrow(12, 1, -3, -1, 'BORROWED', 'Film night with my cousins.', { handover: handover(2, -3, true), payment: paid(12, -3, -1, 'BKASH') });
+  borrow(4, 1, -2, 3, 'BORROWED', 'Repotting the balcony plants.', { handover: handover(4, -2, true), payment: paid(4, -2, 3, 'NAGAD') });
+  borrow(13, 6, -6, 1, 'RETURN_REQUESTED', 'Studio submission is close and I need a T-square.', { handover: handover(6, -6, true), payment: paid(13, -6, 1, 'BKASH') });
+  borrow(3, 1, -30, -28, 'RETURNED', 'Putting up two shelves.', { handover: handover(5, -30, true), payment: paid(3, -30, -28, 'CARD', true) });
+  borrow(1, 5, -50, -45, 'RETURNED', 'For a night course.', { handover: handover(1, -50, true), payment: paid(1, -50, -45, 'NAGAD', true) });
+  borrow(8, 2, -20, -15, 'RETURNED', 'Long exposure shots by the river.', { handover: handover(8, -20, true), payment: paid(8, -20, -15, 'BKASH', true) });
+  borrow(6, 4, -40, -30, 'RETURNED', 'Learning a song for a wedding.', { handover: handover(6, -40, true), payment: paid(6, -40, -30, 'BKASH', true) });
+  borrow(9, 10, -5, -2, 'DISPUTED', 'Office match.', { handover: handover(9, -5, true), payment: paid(9, -5, -2, 'CARD'), disputeReason: 'One bat came back with a cracked handle, and we don’t agree on whether it was there before.' });
+  borrow(20, 6, 6, 10, 'HANDOVER_PENDING', 'Weekend trip with classmates.', { handover: handover(2, 5, false), payment: paid(20, 6, 10, 'NAGAD') });
 
   const areaOf = (key: string) => area(key);
   return {
-    users, areas: areaRows, memberships, items, borrowings,
+    users, areas: areaRows, memberships, items, borrowings, withdrawals: [],
     neighbors: ([['s7', 's10'], ['s10', 's12'], ['s7', 's12'], ['r5', 'r8'], ['m10', 'm11'], ['uttara', 'mirpur'], ['dhanmondi', 'mirpur']] as const).map(([a, b]) => [areaOf(a), areaOf(b)]),
     categories: cats.map((name, i) => ({ id: cat(i + 1), name, slug: name.toLowerCase().replace(/\W+/g, '-'), active: true })),
     blackouts: [{ id: uid(8, 1), itemId: item(2), startDate: addDays(start, 12), endDate: addDays(start, 15) }],
@@ -175,7 +180,7 @@ export function seed(): Database {
     ],
     notifications: [
       { id: uid(11, 1), userId: user(1), type: 'REQUEST_RECEIVED', title: 'Tahmina Akter wants to borrow your calculator', body: 'Reply to the request so they can plan.', link: `/borrowings/${uid(6, 1)}`, read: false, createdAt: ago(0, 5) },
-      { id: uid(11, 2), userId: user(1), type: 'REQUEST_APPROVED', title: 'Farhan Kabir approved your request', body: 'Plan a handover for the Canon EOS 200D.', link: `/borrowings/${uid(6, 3)}`, read: false, createdAt: ago(0, 9) },
+      { id: uid(11, 2), userId: user(1), type: 'REQUEST_APPROVED', title: 'Farhan Kabir approved your request', body: 'Pay for the Canon EOS 200D to keep your dates.', link: `/borrowings/${uid(6, 3)}`, read: false, createdAt: ago(0, 9) },
       { id: uid(11, 3), userId: user(1), type: 'OVERDUE', title: 'The projector was due yesterday', body: 'Return it, or tell Farhan what is happening.', link: `/borrowings/${uid(6, 4)}`, read: false, createdAt: ago(0, 12) },
       { id: uid(11, 4), userId: user(1), type: 'RETURN_REQUESTED', title: 'Sadia Islam is returning your drawing set', body: 'Confirm once you have it back.', link: `/borrowings/${uid(6, 6)}`, read: false, createdAt: ago(0, 3) },
       { id: uid(11, 5), userId: user(1), type: 'REVIEW_RECEIVED', title: 'Imran Hossain reviewed you', body: 'You received 5 out of 5.', link: `/users/${user(1)}`, read: true, createdAt: ago(44) },

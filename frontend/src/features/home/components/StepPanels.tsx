@@ -39,7 +39,7 @@ export function RequestPanel() {
 }
 export const HandoverPanel = () => (
   <Frame label="Both sides confirm"><ol className="space-y-5">
-    {['Meet at the community library', 'Pay the owner and collect the item', 'Both confirm in the app', 'Returned in the same condition'].map((t, i) => (
+    {['Paid on ShareShelf', 'Met at the community library', 'Both confirmed the handover', 'Returned, and the owner is paid'].map((t, i) => (
       <li key={t} className="flex items-center gap-4 text-[15px]"><span className={i < 3 ? 'grid size-9 place-items-center rounded-full bg-gold text-navy' : 'size-9 rounded-full border border-dashed border-white/30'}>{i < 3 && <Check size={17} />}</span><span className={i < 3 ? '' : 'text-white/60'}>{t}</span></li>
     ))}
   </ol></Frame>
