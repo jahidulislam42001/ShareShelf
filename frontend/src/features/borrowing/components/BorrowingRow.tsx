@@ -9,7 +9,7 @@ import type { BorrowingSummary } from '@/shared/types/domain';
 export function BorrowingRow({ borrowing: b, side }: { borrowing: BorrowingSummary; side: 'incoming' | 'outgoing' }) {
   return (
     <li>
-      <Link to={`/borrowings/${b.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 transition hover:border-gold/60">
+      <Link to={`/borrowings/${b.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 transition hover:border-brand/60">
         <ItemPicture url={b.item.coverImageUrl} slug={b.item.category.slug} alt={b.item.title} className="size-18 shrink-0 rounded-xl" />
         <span className="min-w-0 flex-1">
           <span className="block font-semibold text-lg leading-snug">{b.item.title}</span>

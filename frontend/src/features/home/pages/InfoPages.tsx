@@ -18,9 +18,9 @@ export function HowItWorksPage() {
 }
 
 const advice: [string, string[]][] = [
-  ['Before you meet', ['Read the other person’s reviews and profile.', 'Choose a busy public place in daylight: a library, a café, a station or the community gate.', 'Pay only on ShareShelf. Money sent outside the site can’t be held or refunded.', 'Keep plans inside ShareShelf. You never have to give out your phone number.', 'Don’t write your home address in a listing, a message or a meeting point.']],
+  ['Before you meet', ['Read the other person’s reviews and profile.', 'Meet on campus in daylight: at the library, the canteen or the gate.', 'Pay only on ShareShelf. Money sent outside the site can’t be held or refunded.', 'Keep plans inside ShareShelf. You never have to give out your phone number.', 'Don’t write your home address in a listing, a message or a meeting point.', 'Owners: check that the person matches the student ID shown on the borrowing.']],
   ['At the handover', ['Look at the item together and compare it with the condition report.', 'Try it before you leave, if you can.', 'Confirm the handover in the app only once the item has changed hands.']],
-  ['If something goes wrong', ['Raise a concern on the borrowing. A moderator for the area will review it.', 'Report listings or people that break the rules.', 'Block anyone you don’t want to hear from.', 'If you are in danger, contact your local emergency services first.']],
+  ['If something goes wrong', ['Raise a concern on the borrowing. A moderator reviews it, with the borrower’s verified student ID at hand.', 'Report listings or people that break the rules.', 'Block anyone you don’t want to hear from.', 'If you are in danger, contact your local emergency services first.']],
 ];
 export function SafetyPage() {
   useDocumentTitle('Safety and privacy');
@@ -28,7 +28,7 @@ export function SafetyPage() {
   return (
     <div ref={root}>
       <Container className="py-10 sm:py-12">
-        <SceneBanner title="Safety and privacy" description="ShareShelf connects people who may not know each other yet. These habits keep it comfortable for everyone." />
+        <SceneBanner title="Safety and privacy" description="ShareShelf is for checked students of one university. These habits keep it comfortable for everyone." />
         <div className="mt-12 grid gap-5 lg:grid-cols-3">
           {advice.map(([title, items]) => (
             <section key={title} className="rounded-2xl border border-border bg-surface p-7"><h2 className="text-2xl">{title}</h2>

@@ -23,7 +23,7 @@ export function AvailabilityCalendar({ periods, start, end, maxDays, onChange }:
   const unreachable = (d: LocalDate) => picking && d > start && ((maxDays !== undefined && d > addDays(start, maxDays - 1)) || periods.some((p) => rangesOverlap(p.startDate, p.endDate, start, d)));
   const pick = (d: LocalDate) => (picking && d >= start ? onChange(start, d) : onChange(d, ''));
   const move = (by: number) => setMonth((m) => new Date(m.getFullYear(), m.getMonth() + by, 1));
-  const arrow = 'grid size-9 place-items-center rounded-xl border border-border hover:border-gold disabled:opacity-30';
+  const arrow = 'grid size-9 place-items-center rounded-xl border border-border hover:border-brand disabled:opacity-30';
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
@@ -41,7 +41,7 @@ export function AvailabilityCalendar({ periods, start, end, maxDays, onChange }:
           return (
             <button key={d} type="button" disabled={d < now || taken || unreachable(d)} aria-pressed={edge || inside} onClick={() => pick(d)}
               aria-label={`${dayFormat.format(parseLocalDate(d))}${taken ? ', not available' : ''}`}
-              className={cn('h-10 text-sm tabular-nums transition', edge ? 'rounded-lg bg-gold font-semibold text-navy' : inside ? 'bg-gold/20' : 'rounded-lg hover:bg-surface-2', taken && 'text-muted/60 line-through', (d < now || unreachable(d)) && 'text-muted/50', d === now && !edge && 'ring-1 ring-border ring-inset')}>
+              className={cn('h-10 text-sm tabular-nums transition', edge ? 'rounded-lg bg-cta font-bold text-on-brand' : inside ? 'bg-brand/20' : 'rounded-lg hover:bg-surface-2', taken && 'text-muted/60 line-through', (d < now || unreachable(d)) && 'text-muted/50', d === now && !edge && 'ring-1 ring-border ring-inset')}>
               {parseLocalDate(d).getDate()}
             </button>
           );

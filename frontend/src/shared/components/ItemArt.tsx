@@ -15,6 +15,7 @@ const things = {
   camera: <><path d="M36 38l5-11h18l5 11z" fill={B} /><rect x="13" y="36" width="74" height="56" rx="8" fill={B} /><rect x="13" y="48" width="74" height="7" fill={A} /><circle cx="50" cy="65" r="21" fill={L} /><circle cx="50" cy="65" r="16" fill={B} /><circle cx="50" cy="65" r="8" fill={A} /><circle cx="45" cy="60" r="3" fill={L} /><rect x="20" y="30" width="10" height="6" rx="2" fill={S} /></>,
   cricket: <><g transform="rotate(12 45 60)"><rect x="42" y="10" width="7" height="30" rx="3" fill={B} /><path d="M37 38h17v48a8.500 8.500 0 0 1-17 0z" fill={S} /><path d="M37 38h17l-8.500 9z" fill={A} /></g><circle cx="74" cy="80" r="12" fill={A} /><path d="M67 71q7 9 5 20" fill="none" stroke={L} strokeWidth="2" /></>,
   plant: <><path d="M50 58C49 36 34 30 24 32c1 14 11 23 26 26zM50 52c0-22 13-32 26-32 1 17-9 29-26 32z" fill={B} /><path d="M50 66V40" stroke={B} strokeWidth="4" /><path d="M31 62h38l-5 30H36z" fill={A} /><rect x="28" y="58" width="44" height="9" rx="2" fill={A} /><path d="M33 67h34" stroke={B} strokeOpacity=".25" strokeWidth="3" /></>,
+  flask: <><path d="M41 12h18v26l23 46a6 6 0 0 1-5 8H23a6 6 0 0 1-5-8l23-46z" fill={S} /><path d="M32 58h36l13 26a6 6 0 0 1-5 7H24a6 6 0 0 1-5-7z" fill={A} /><rect x="36" y="8" width="28" height="8" rx="3" fill={B} /><circle cx="42" cy="74" r="5" fill={L} /><circle cx="58" cy="68" r="3.500" fill={L} /></>,
   drill: <><path d="M20 28h42a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8H20a6 6 0 0 1-6-6V34a6 6 0 0 1 6-6z" fill={A} /><path d="M70 34h9v12h-9zM79 38h14v4H79z" fill={S} /><path d="M24 50h18l5 30H29z" fill={B} /><rect x="22" y="78" width="32" height="14" rx="4" fill={B} /><rect x="42" y="54" width="6" height="10" rx="2" fill={S} /><path d="M24 36h16M24 42h16" stroke={B} strokeWidth="3" /></>,
   mixer: <><path d="M22 84h56v8H22z" fill={B} /><path d="M24 34h16v52H24z" fill={B} /><path d="M24 22h42a11 11 0 0 1 0 24H24z" fill={A} /><path d="M60 46v14" stroke={S} strokeWidth="5" /><path d="M44 58h36c0 16-7 26-18 26S44 74 44 58z" fill={S} /><circle cx="32" cy="34" r="4" fill={L} /></>,
   chair: <><path d="M32 14h30a5 5 0 0 1 5 5v36H27V19a5 5 0 0 1 5-5z" fill={A} /><path d="M35 23h24M35 32h24M35 41h24" stroke={B} strokeOpacity=".35" strokeWidth="4" /><rect x="23" y="54" width="48" height="10" rx="3" fill={B} /><path d="M28 63v29M66 63v29M28 78h38" stroke={B} strokeWidth="6" /></>,
@@ -27,7 +28,7 @@ export type ThingName = keyof typeof things;
 export const Thing = ({ name }: { name: ThingName }) => <g strokeLinecap="round">{things[name]}</g>;
 
 const keywords: [RegExp, ThingName][] = [
-  [/book|academic/, 'books'], [/calculator/, 'calculator'], [/camera|photo/, 'camera'], [/electronic/, 'plug'], [/sport/, 'cricket'], [/garden/, 'plant'],
+  [/book|academic/, 'books'], [/calculator/, 'calculator'], [/camera|photo/, 'camera'], [/electronic/, 'plug'], [/sport/, 'cricket'], [/garden/, 'plant'], [/lab/, 'flask'],
   [/kitchen/, 'mixer'], [/household/, 'chair'], [/music/, 'guitar'], [/project/, 'circuit'], [/tool/, 'drill'],
 ];
 /** Categories are managed by administrators, so unknown ones fall back to a box. */

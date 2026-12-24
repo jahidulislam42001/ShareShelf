@@ -8,6 +8,7 @@ import { CheckoutDialog } from '@/features/payments/components/CheckoutDialog';
 import { PaymentCard } from '@/features/payments/components/PaymentCard';
 import { ReportDialog } from '@/features/reports/components/ReportDialog';
 import { ReviewDialog } from '@/features/reviews/components/ReviewDialog';
+import { StudentIdCard } from '@/features/student/components/StudentIdCard';
 import { Avatar } from '@/shared/components/Avatar';
 import { BorrowingBadge } from '@/shared/components/Badge';
 import { Button } from '@/shared/components/Button';
@@ -79,13 +80,16 @@ function BorrowingView({ borrowing: b }: { borrowing: BorrowingDetail }) {
             <Card key={person.id}>
               <Link to={`/users/${person.id}`} className="flex items-center gap-4 hover:text-accent"><Avatar name={person.fullName} url={person.avatarUrl} /><span><span className="block font-medium">{person.fullName}</span><span className="block text-sm text-muted">{person.id === b.owner.id ? 'Owner' : 'Borrower'}</span></span></Link>
               {person.id === b.borrower.id && <p className="mt-4 rounded-2xl rounded-tl-sm bg-surface-2 px-4 py-3 text-[15px]">{b.message}</p>}
+              {person.id === b.borrower.id && b.borrowerIdentity && (
+                <div className="mt-5"><StudentIdCard identity={b.borrowerIdentity} photoUrl={b.borrower.avatarUrl} status="VERIFIED" /><p className="mt-3 text-[13px] text-muted">Checked against their student ID. Use it only for this loan. It’s hidden again when the loan ends.</p></div>
+              )}
               {participant && <Button variant="ghost" size="sm" className="mt-3 -ml-2" icon={<Flag size={14} />} onClick={() => setDialog('report')}>Report a problem</Button>}
             </Card>
           ))}
           <Card>
             <CardTitle>Activity</CardTitle>
             <ol className="space-y-4 border-l border-border pl-5 text-sm">{b.events.toReversed().map((e) => (
-              <li key={e.id} className="relative"><span className="absolute top-1.5 -left-[1.6rem] size-2.5 rounded-full bg-gold ring-4 ring-surface" /><p><span className="font-medium">{e.actor.id === user.id ? 'You' : e.actor.fullName}</span>: {e.message}</p><p className="mt-0.5 text-[13px] text-muted">{formatDateTime(e.createdAt)}</p></li>
+              <li key={e.id} className="relative"><span className="absolute top-1.5 -left-[1.6rem] size-2.5 rounded-full bg-brand ring-4 ring-surface" /><p><span className="font-medium">{e.actor.id === user.id ? 'You' : e.actor.fullName}</span>: {e.message}</p><p className="mt-0.5 text-[13px] text-muted">{formatDateTime(e.createdAt)}</p></li>
             ))}</ol>
           </Card>
         </div>

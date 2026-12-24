@@ -22,7 +22,7 @@ export function ClosedDates({ itemId }: { itemId: string }) {
           <div className="space-y-5">
             <AvailabilityCalendar periods={periods} start={range.start} end={range.end} onChange={(start, end) => setRange({ start, end })} />
             <FormError error={close.error} />
-            <Button variant="navy" className="w-full" disabled={!range.end} loading={close.isPending} onClick={() => close.mutate({ startDate: range.start, endDate: range.end })}>Close these days</Button>
+            <Button variant="ink" className="w-full" disabled={!range.end} loading={close.isPending} onClick={() => close.mutate({ startDate: range.start, endDate: range.end })}>Close these days</Button>
             {periods.length > 0 && <ul className="divide-y divide-border border-t border-border text-sm">{periods.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-3"><span>{formatRange(p.startDate, p.endDate)}<span className="block text-muted">{kinds[p.kind]}</span></span>
                 {p.kind === 'UNAVAILABLE' && <Button variant="ghost" size="sm" disabled={reopen.isPending} onClick={() => reopen.mutate(p.id)}>Reopen</Button>}</li>

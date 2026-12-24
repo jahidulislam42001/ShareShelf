@@ -1,12 +1,12 @@
 import { inclusiveDays, today } from '@/shared/lib/dates';
 import type { BorrowingStatus, ItemCondition, PlaceType } from '@/shared/types/domain';
 import { db, newId, now, type BorrowingRow, type UserRow } from '../db';
-import { findItem, findUser, hasConflict, isBlocked, moderates, notify, settlePayment, toBorrowingDetail, toBorrowingSummary, toReview, userRef } from '../mappers';
+import { findItem, findUser, hasConflict, isBlocked, moderates, notify, requireVerifiedStudent, settlePayment, toBorrowingDetail, toBorrowingSummary, toReview, userRef } from '../mappers';
 import { conflict, forbidden, invalid, notFound, paginate, route } from '../server';
 import { oneOf, storeImages, text } from './util';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const PLACES: PlaceType[] = ['COMMUNITY_GATE', 'LIBRARY', 'CAFE', 'CAMPUS', 'TRANSIT_STATION', 'MARKET', 'PARK'];
+const PLACES: PlaceType[] = ['CAMPUS_GATE', 'LIBRARY', 'CANTEEN', 'COFFEE_SHOP', 'LOBBY', 'PLAYGROUND'];
 const itemOf = (b: BorrowingRow) => { const row = db.items.find((i) => i.id === b.itemId); if (!row) throw notFound('This item'); return row; };
 const linkTo = (b: BorrowingRow) => `/borrowings/${b.id}`;
 
@@ -28,7 +28,7 @@ const other = (b: BorrowingRow, user: UserRow) => (b.ownerId === user.id ? b.bor
 
 route('POST', '/items/:id/requests', ({ user, params, body }) => {
   const item = findItem(params.id ?? '', user);
-  if (!user.emailVerified) throw forbidden('Confirm your email address before you send a request.');
+  requireVerifiedStudent(user, 'send a request');
   if (item.ownerId === user.id) throw forbidden('You can’t borrow your own item.');
   if (isBlocked(user.id, item.ownerId)) throw forbidden('You can’t interact with this person.');
   if (item.status !== 'AVAILABLE') throw conflict('ITEM_UNAVAILABLE', 'This item is not available right now.');

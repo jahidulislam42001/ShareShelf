@@ -41,7 +41,7 @@ export function ConditionReports({ borrowingId }: { borrowingId: string }) {
         {(rows) => rows.length === 0 ? <p className="text-[15px] text-muted">None yet. The owner can add one before the handover, and the borrower at the return.</p> : (
           <ol className="space-y-5">{rows.map((r) => (
             <li key={r.id} className="border-t border-border pt-5 first:border-0 first:pt-0">
-              <div className="flex flex-wrap items-center gap-2"><Badge tone="gold">{r.stage === 'HANDOVER' ? 'Before handover' : 'At return'}</Badge><Badge>{conditionLabels[r.condition]}</Badge></div>
+              <div className="flex flex-wrap items-center gap-2"><Badge tone="brand">{r.stage === 'HANDOVER' ? 'Before handover' : 'At return'}</Badge><Badge>{conditionLabels[r.condition]}</Badge></div>
               <p className="mt-3 text-[15px]">{r.description}</p>
               {r.existingDamage && <p className="mt-1.5 text-sm text-muted">Damage or wear: {r.existingDamage}</p>}
               {r.images.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{r.images.map((i, n) => <a key={i.id} href={i.url} target="_blank" rel="noreferrer"><img src={i.url} alt={`Condition photo ${n + 1}`} className="size-20 rounded-lg object-cover" /></a>)}</div>}

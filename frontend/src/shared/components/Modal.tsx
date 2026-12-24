@@ -17,7 +17,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}
-      className="w-[min(34rem,calc(100vw-2rem))] rounded-3xl border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-navy/60 backdrop:backdrop-blur-sm"
+      className="w-[min(34rem,calc(100vw-2rem))] rounded-3xl border border-border bg-surface p-0 text-text shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
     >
       <div className="max-h-[85vh] overflow-y-auto p-6 sm:p-8">
         <div className="mb-5 flex items-start justify-between gap-4">

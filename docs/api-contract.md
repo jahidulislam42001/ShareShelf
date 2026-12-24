@@ -17,24 +17,28 @@ Endpoints marked * were added while building the frontend and are not in the ori
 ## Accounts
 | Method and path | Purpose |
 | --- | --- |
-| POST `/auth/register`, `/auth/login`, `/auth/logout` | Account and session |
+| POST `/auth/register` | `fullName`, `studentId`, `academicYear`, `departmentId`, `email`, `password`, `studentConfirmed` |
+| POST `/auth/login`, `/auth/logout` | Session |
 | GET `/auth/me` | The signed-in person |
 | POST `/auth/verify-email`, `/auth/resend-verification`* | Email confirmation |
 | POST `/auth/forgot-password`, `/auth/reset-password` | Password reset |
 | GET, PATCH `/users/me` | Own profile |
 | POST `/users/me/avatar`*, PUT `/users/me/password`*, GET `/users/me/blocks`* | Photo, password, blocked people |
+| POST `/users/me/student-id`* | One photo of the student ID card, as `images`. Starts a check |
 | GET `/users/{id}`, `/users/{id}/reviews`, `/users/{id}/items`* | Public profile |
 | POST, DELETE `/users/{id}/block`* | Block and unblock |
 
-## Areas and communities
+`CurrentUser.student` holds the ID number, department, year and `status` (MISSING, PENDING, VERIFIED, REJECTED), or null for staff accounts. A public profile carries only `studentVerified`, `department` and `academicYear`.
+
+## Departments and clubs
 | Method and path | Purpose |
 | --- | --- |
-| GET `/areas`, `/areas/{id}`, `/areas/{id}/children`, `/areas/{id}/neighbors` | Geography |
-| GET `/communities` (`q`, `areaId`, `nearby`), `/communities/{id}`, `/communities/{id}/members` | Find communities |
+| GET `/areas`, `/areas/{id}`, `/areas/{id}/children`, `/areas/{id}/neighbors` | The university and its groups. `type` is UNIVERSITY, DEPARTMENT or CLUB |
+| GET `/communities` (`q`, `areaId`, `nearby`), `/communities/{id}`, `/communities/{id}/members` | Find departments and clubs |
 | POST `/communities/{id}/join`, `/communities/{id}/membership-requests` | Join, or ask to |
-| DELETE `/communities/{id}/leave`*, PUT `/communities/{id}/primary`* | Leave, make primary |
+| DELETE `/communities/{id}/leave`*, PUT `/communities/{id}/primary`* | Leave, make main group |
 
-A community and its area share the same id.
+A department or club is called a community in the paths. A community and its area share the same id.
 
 ## Items
 | Method and path | Purpose |
@@ -47,6 +51,8 @@ A community and its area share the same id.
 | GET `/items/{id}/availability` | Longest loan and blocked periods |
 | POST `/items/{id}/unavailable-periods`*, DELETE `/items/{id}/unavailable-periods/{periodId}`* | Owner's closed dates |
 | GET `/saved-items`; POST, DELETE `/saved-items/{itemId}` | Saved items |
+
+An item's `visibility` is GROUP, SELECTED_GROUPS or UNIVERSITY.
 
 Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `pricePerDay`, fixed when the request is sent, `totalPrice`, and `payment` (null until paid). Amounts are whole taka.
 
@@ -61,6 +67,8 @@ Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `price
 | POST `/borrowings/{id}/request-return`, `/confirm-return`, `/dispute` | Return, or raise a concern |
 | GET, POST `/borrowings/{id}/condition-reports`; POST `/borrowings/{id}/condition-reports/{reportId}/images`* | Condition |
 | POST `/borrowings/{id}/reviews` | Review |
+
+`borrowerIdentity` on a borrowing has the borrower's name, student ID, department and year. The server fills it only for the owner while a loan is approved or running, and for moderators during a dispute. Otherwise it is null.
 
 ## Payments
 | Method and path | Purpose |
@@ -87,6 +95,7 @@ Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `price
 | GET `/admin/membership-requests`*, PATCH `/admin/membership-requests/{id}`* | Both |
 | GET `/admin/statistics`, `/admin/users`, `/admin/audit-logs`* | Administrator |
 | PATCH `/admin/users/{id}/status`, `/admin/users/{id}/role`* | Administrator |
+| GET `/admin/student-ids`*, PATCH `/admin/student-ids/{userId}`* | Administrator. `status` VERIFIED or REJECTED, with a `reason` for a rejection. Deletes the photo |
 | GET, POST `/admin/areas`; PATCH `/admin/areas/{id}` | Administrator |
 | PUT `/admin/areas/{id}/neighbors`*, POST `/admin/areas/{id}/merge`* | Administrator |
 | GET, POST `/admin/categories`*, PATCH `/admin/categories/{id}`* | Administrator |

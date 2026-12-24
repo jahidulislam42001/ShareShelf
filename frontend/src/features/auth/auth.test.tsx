@@ -6,60 +6,64 @@ import { renderApp } from '@/test/utils';
 
 const newPassword = 'sunflower42';
 
+type User = ReturnType<typeof renderApp>['user'];
+async function fillIn(user: User, details: { name: string; studentId: string; email: string }) {
+  await user.type(await screen.findByLabelText('Full name'), details.name);
+  await user.type(screen.getByLabelText('Student ID'), details.studentId);
+  await user.selectOptions(screen.getByLabelText('Academic year'), '1st year');
+  await screen.findByRole('option', { name: 'Pharmacy' });
+  await user.selectOptions(screen.getByLabelText('Department'), 'Pharmacy');
+  await user.type(screen.getByLabelText('University email'), details.email);
+  await user.type(screen.getByLabelText('Password'), newPassword);
+  await user.type(screen.getByLabelText('Repeat password'), newPassword);
+  await user.click(screen.getByRole('checkbox', { name: /current UIU student/ }));
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
+}
+
 describe('registration', () => {
   it('explains every missing field and sends nothing', async () => {
     const before = db.users.length;
     const { user } = renderApp('/register');
     await user.click(await screen.findByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Enter your full name.')).toBeVisible();
-    expect(screen.getByText('Enter your email.')).toBeVisible();
-    expect(screen.getByText('Choose the area you live in.')).toBeVisible();
-    expect(screen.getByText('You must be at least 18 to use ShareShelf.')).toBeVisible();
+    for (const message of ['Enter your student ID.', 'Choose your year.', 'Choose your department.', 'Enter your email.']) expect(screen.getByText(message)).toBeVisible();
+    expect(screen.getByText('ShareShelf is for current UIU students aged 18 or over.')).toBeVisible();
+    expect(db.users).toHaveLength(before);
+  });
+
+  it('accepts only university addresses', async () => {
+    const before = db.users.length;
+    const { user } = renderApp('/register');
+    await fillIn(user, { name: 'Rumana Haque', studentId: '0719990099', email: 'rumana@notuiu.ac.bd' });
+    expect(await screen.findByText('Use your university email. It ends in uiu.ac.bd.')).toBeVisible();
     expect(db.users).toHaveLength(before);
   });
 
   it('creates an account, asks for email confirmation, and lets the person in afterwards', async () => {
+    const email = 'rhaque990099@bpharm.uiu.ac.bd';
+    const created = () => db.users.find((u) => u.email === email);
     const { user, router } = renderApp('/register');
-    await user.type(await screen.findByLabelText('Full name'), 'Rumana Haque');
-    await user.type(screen.getByLabelText('Email'), 'rumana@example.test');
-    await user.type(screen.getByLabelText('Password'), newPassword);
-    await user.type(screen.getByLabelText('Repeat password'), newPassword);
-    await user.selectOptions(await screen.findByLabelText('Country'), await screen.findByRole('option', { name: 'Bangladesh' }));
-    await user.selectOptions(screen.getByLabelText('Division or state'), 'Dhaka Division');
-    await user.selectOptions(screen.getByLabelText('City'), 'Dhaka');
-    await user.selectOptions(screen.getByLabelText('Residential area'), 'Uttara');
-    await user.selectOptions(screen.getByLabelText('Neighbourhood'), 'Sector 7');
-    await user.click(screen.getByLabelText('I am at least 18 years old.'));
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await fillIn(user, { name: 'Rumana Haque', studentId: '0719990099', email });
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeVisible();
-    expect(db.users.find((u) => u.email === 'rumana@example.test')).toMatchObject({ role: 'MEMBER', emailVerified: false });
+    expect(created()).toMatchObject({ role: 'MEMBER', emailVerified: false, student: { studentId: '0719990099', status: 'MISSING' } });
 
     const link = db.emails[0]?.link;
     if (!link) throw new Error('No confirmation email was sent');
     await router.navigate(link);
-    await waitFor(() => expect(db.users.find((u) => u.email === 'rumana@example.test')?.emailVerified).toBe(true));
+    await waitFor(() => expect(created()?.emailVerified).toBe(true));
   });
 
-  it('shows the server’s message next to the field when the email is taken', async () => {
+  it('shows the server’s message next to the field when the student ID is taken', async () => {
     const { user } = renderApp('/register');
-    await user.type(await screen.findByLabelText('Full name'), 'Nadia Two');
-    await user.type(screen.getByLabelText('Email'), 'nadia@example.test');
-    await user.type(screen.getByLabelText('Password'), newPassword);
-    await user.type(screen.getByLabelText('Repeat password'), newPassword);
-    await user.selectOptions(await screen.findByLabelText('Country'), await screen.findByRole('option', { name: 'Bangladesh' }));
-    await user.selectOptions(screen.getByLabelText('Division or state'), 'Dhaka Division');
-    await user.selectOptions(screen.getByLabelText('City'), 'Dhaka');
-    await user.selectOptions(screen.getByLabelText('Residential area'), 'Uttara');
-    await user.click(screen.getByLabelText('I am at least 18 years old.'));
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
-    await waitFor(() => expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true'));
+    await fillIn(user, { name: 'Nadia Two', studentId: '0119990001', email: 'ntwo990001@bscse.uiu.ac.bd' });
+    await waitFor(() => expect(screen.getByLabelText('Student ID')).toHaveAttribute('aria-invalid', 'true'));
   });
 });
 
 describe('login', () => {
   it('returns the person to the page they asked for', async () => {
     const { user, path } = renderApp('/my-items');
-    await user.type(await screen.findByLabelText('Email'), 'nadia@example.test');
+    await user.type(await screen.findByLabelText('University email'), 'nadia@example.test');
     await user.type(screen.getByLabelText('Password'), DEMO_PASSWORD);
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('heading', { name: 'My items' })).toBeVisible();
@@ -68,7 +72,7 @@ describe('login', () => {
 
   it('rejects a wrong password and stays on the form', async () => {
     const { user, path } = renderApp('/login');
-    await user.type(await screen.findByLabelText('Email'), 'nadia@example.test');
+    await user.type(await screen.findByLabelText('University email'), 'nadia@example.test');
     await user.type(screen.getByLabelText('Password'), 'not-the-password1');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('alert')).toBeVisible();

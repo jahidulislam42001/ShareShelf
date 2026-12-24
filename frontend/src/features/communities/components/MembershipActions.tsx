@@ -29,7 +29,7 @@ export function MembershipActions({ community, size = 'sm' }: Props) {
     actions = <Button size={size} loading={join.isPending} onClick={start}>{community.joinPolicy === 'OPEN' ? 'Join' : 'Ask to join'}</Button>;
   } else if (mine.status === 'ACTIVE') {
     actions = <>
-      {mine.type === 'PRIMARY' ? <Badge tone="gold">Your primary community</Badge> : <Button size={size} variant="outline" loading={primary.isPending} onClick={() => primary.mutate(community.id)}>Make primary</Button>}
+      {mine.type === 'PRIMARY' ? <Badge tone="brand">Your main group</Badge> : <Button size={size} variant="outline" loading={primary.isPending} onClick={() => primary.mutate(community.id)}>Make main group</Button>}
       <Button size={size} variant="ghost" onClick={() => setDialog('leave')}>Leave</Button>
     </>;
   } else actions = <><MembershipBadge status={mine.status} />{mine.status === 'PENDING' && <Button size={size} variant="ghost" onClick={() => setDialog('leave')}>Withdraw</Button>}</>;
@@ -40,14 +40,14 @@ export function MembershipActions({ community, size = 'sm' }: Props) {
       {dialog === 'request' && (
         <Modal title={`Ask to join ${community.name}`} onClose={close}>
           <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); request.mutate({ id: community.id, message }); }}>
-            <TextAreaField label="Message to the moderator" optional maxLength={500} hint="Say how you’re connected to the area. Leave out your exact address." value={message} onChange={(e) => setMessage(e.target.value)} />
+            <TextAreaField label="Message to the moderator" optional maxLength={500} hint="Say why you’d like to join." value={message} onChange={(e) => setMessage(e.target.value)} />
             <FormError error={request.error} />
             <Button type="submit" loading={request.isPending} className="w-full">Send request</Button>
           </form>
         </Modal>
       )}
-      {dialog === 'leave' && <ConfirmDialog title={mine?.status === 'PENDING' ? 'Withdraw your request?' : `Leave ${community.name}?`} confirmLabel={mine?.status === 'PENDING' ? 'Withdraw request' : 'Leave community'} danger loading={leave.isPending} error={leave.error} onClose={close} onConfirm={() => leave.mutate(community.id)}>
-        <p>You’ll no longer see items shared only with this community.</p></ConfirmDialog>}
+      {dialog === 'leave' && <ConfirmDialog title={mine?.status === 'PENDING' ? 'Withdraw your request?' : `Leave ${community.name}?`} confirmLabel={mine?.status === 'PENDING' ? 'Withdraw request' : 'Leave'} danger loading={leave.isPending} error={leave.error} onClose={close} onConfirm={() => leave.mutate(community.id)}>
+        <p>You’ll no longer see items shared only with this group.</p></ConfirmDialog>}
     </div>
   );
 }

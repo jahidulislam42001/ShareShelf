@@ -14,14 +14,14 @@ export function nextStep(b: BorrowingDetail, userId: string): NextStep {
   const due = formatDate(b.returnDate);
   switch (b.status) {
     case 'PENDING':
-      return owner ? { title: `${other} would like to borrow this`, text: `Approving holds these dates in your calendar. You earn ${total}, and ${other} pays before you meet.`, primary: 'approve', others: ['reject'] }
+      return owner ? { title: `${other} would like to borrow this`, text: `Approving holds these dates in your calendar. You earn ${total}, and ${other} pays before you meet. You’ll see their student ID once you approve.`, primary: 'approve', others: ['reject'] }
         : { title: `Waiting for ${other}`, text: 'We’ll tell you as soon as they answer.', others: ['cancel'] };
     case 'APPROVED':
       if (!b.payment) {
         return owner ? { title: `Waiting for ${other} to pay`, text: `You can plan the handover once the ${total} is paid.`, others: ['condition-handover', 'cancel'] }
           : { title: 'Pay to confirm your dates', text: `${other} approved. ShareShelf holds your ${total} until the item is back.`, primary: 'pay', others: ['cancel'] };
       }
-      return { title: 'Plan the handover', text: `Suggest a public place and a time. ${other} can accept it or suggest another.`, primary: 'plan-handover', others: owner ? ['condition-handover', 'cancel'] : ['cancel'] };
+      return { title: 'Plan the handover', text: `Suggest a place on campus and a time. ${other} can accept it or suggest another.`, primary: 'plan-handover', others: owner ? ['condition-handover', 'cancel'] : ['cancel'] };
     case 'HANDOVER_PENDING': {
       const plan = b.handover;
       if (!plan?.acceptedAt) {
@@ -42,7 +42,7 @@ export function nextStep(b: BorrowingDetail, userId: string): NextStep {
       return owner ? { title: 'Is it back with you?', text: 'Compare it with the condition reports, then confirm. That releases your payment.', primary: 'confirm-return', others: ['dispute'] }
         : { title: `Waiting for ${other} to confirm the return`, text: 'You can still add a condition report.', others: ['condition-return', 'dispute'] };
     case 'RETURNED':
-      return b.reviewedByMe ? { title: 'All done', text: 'Thanks for sharing and for your review.', others: [] } : { title: 'All done', text: `How was it with ${other}? A short review helps your neighbours.`, primary: 'review', others: [] };
+      return b.reviewedByMe ? { title: 'All done', text: 'Thanks for sharing and for your review.', others: [] } : { title: 'All done', text: `How was it with ${other}? A short review helps other students.`, primary: 'review', others: [] };
     case 'DISPUTED':
       return { title: 'A moderator is looking at this', text: b.disputeReason ?? 'You’ll both be told the outcome.', others: [] };
     case 'REJECTED':

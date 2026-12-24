@@ -20,10 +20,10 @@ export function EarningsEstimator() {
         <h2 className="text-[clamp(2rem,4vw,3rem)]">See what your things could earn</h2>
         <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">Pick something you own and how often you could lend it. You decide the real price when you list it.</p>
         <div role="group" aria-label="Example item" className="mt-8 flex flex-wrap gap-2.5">{examples.map((e, i) => (
-          <button key={e.name} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cn('h-11 rounded-full border px-5 text-sm font-medium transition', i === index ? 'border-navy bg-navy text-white dark:border-text dark:bg-text dark:text-bg' : 'border-border bg-surface text-muted hover:border-gold hover:text-text')}>{e.name}</button>
+          <button key={e.name} type="button" aria-pressed={i === index} onClick={() => setIndex(i)} className={cn('h-11 rounded-full border px-5 text-sm font-medium transition', i === index ? 'border-cta bg-cta text-on-brand' : 'border-border bg-surface text-muted hover:border-brand hover:text-text')}>{e.name}</button>
         ))}</div>
         <label htmlFor={id} className="mt-8 flex max-w-lg justify-between text-[15px] font-medium">Days lent each month<span className="tabular-nums">{plural(days, 'day')}</span></label>
-        <input id={id} type="range" min={1} max={20} value={days} onChange={(e) => setDays(Number(e.target.value))} className="mt-3 h-6 w-full max-w-lg cursor-pointer accent-gold" />
+        <input id={id} type="range" min={1} max={20} value={days} onChange={(e) => setDays(Number(e.target.value))} className="mt-3 h-6 w-full max-w-lg cursor-pointer accent-brand" />
       </div>
       <div className="relative overflow-hidden rounded-3xl bg-(image:--panel-glow) p-8 text-on-panel sm:p-10">
         <svg viewBox="0 0 100 100" className="absolute right-4 bottom-20 size-28 sm:-right-2 sm:-bottom-2 sm:size-60" aria-hidden><Thing name={example.thing} /></svg>

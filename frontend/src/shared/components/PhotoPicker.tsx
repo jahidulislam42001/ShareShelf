@@ -25,11 +25,11 @@ export function PhotoPicker({ label, hint, files, onChange, max = 6 }: Props) {
         {previews.map((url, i) => (
           <div key={url} className="relative">
             <img src={url} alt={`Selected photo ${i + 1}`} className="size-24 rounded-xl border border-border object-cover" />
-            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(files.filter((_, n) => n !== i))} className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-navy text-white"><X size={14} /></button>
+            <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => onChange(files.filter((_, n) => n !== i))} className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-ink text-white"><X size={14} /></button>
           </div>
         ))}
         {files.length < max && (
-          <label className="grid size-24 cursor-pointer place-items-center rounded-xl border border-dashed border-border bg-surface-2/50 text-muted transition hover:border-gold hover:text-accent has-focus-visible:outline-2 has-focus-visible:outline-gold">
+          <label className="grid size-24 cursor-pointer place-items-center rounded-xl border border-dashed border-border bg-surface-2/50 text-muted transition hover:border-brand hover:text-accent has-focus-visible:outline-2 has-focus-visible:outline-brand">
             <ImagePlus size={22} />
             <span className="sr-only">Add photos</span>
             <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => add(e.target.files)} />

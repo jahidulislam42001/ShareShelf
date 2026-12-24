@@ -12,6 +12,7 @@ import { LoadingBlock, QueryView } from '@/shared/components/States';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 import { useReveal } from '@/shared/hooks/useReveal';
 import { formatMoney } from '@/shared/lib/money';
+import { university } from '@/shared/config/university';
 import type { ItemSummary } from '@/shared/types/domain';
 import { plural } from '@/shared/utils/plural';
 import { EarningsEstimator } from '../components/EarningsEstimator';
@@ -19,8 +20,8 @@ import { PrivacySection } from '../components/PrivacySection';
 import { StepCards } from '../components/StepCards';
 
 const sides: { title: string; icon: ReactNode; points: string[]; example: string; note: string; tone: string }[] = [
-  { title: 'You own it: earn from it', icon: <HandCoins size={22} />, tone: 'border-gold/50 bg-gold/10', points: ['Set your own price per day.', 'Approve every request yourself.', 'Paid to your balance after each return.'], example: `${formatMoney(600)} × 3 days = ${formatMoney(1800)}`, note: 'Lending a camera for one weekend trip' },
-  { title: 'You need it: skip buying it', icon: <PiggyBank size={22} />, tone: 'border-info/30 bg-info/8', points: ['Pay only for the days you use it.', 'Your money is held until the item is back.', 'Collect it nearby, from a real neighbour.'], example: `${formatMoney(250)} instead of ${formatMoney(9500)}`, note: 'Borrowing a drill for a day instead of buying one' },
+  { title: 'You own it: earn from it', icon: <HandCoins size={22} />, tone: 'border-brand/50 bg-brand/10', points: ['Set your own price per day.', 'See the borrower’s verified student ID once you approve.', 'Paid to your balance after each return.'], example: `${formatMoney(600)} × 3 days = ${formatMoney(1800)}`, note: 'Lending a camera for one weekend trip' },
+  { title: 'You need it: skip buying it', icon: <PiggyBank size={22} />, tone: 'border-info/30 bg-info/8', points: ['Pay only for the days you use it.', 'Your money is held until the item is back.', 'Collect it on campus, between classes.'], example: `${formatMoney(250)} instead of ${formatMoney(9500)}`, note: 'Borrowing a drill for a day instead of buying one' },
 ];
 
 function LeadItem({ item }: { item: ItemSummary }) {
@@ -56,16 +57,15 @@ export default function HomePage() {
   const section = 'py-12 sm:py-16';
   return (
     <div ref={root}>
-      <section className="relative isolate min-h-[46rem] overflow-hidden bg-panel pb-80 text-on-panel sm:min-h-[max(47rem,100svh)]">
+      <section className="relative isolate flex min-h-[52rem] flex-col overflow-hidden pt-40 pb-[23rem] sm:min-h-[max(46rem,100svh)] sm:justify-end sm:pb-24">
         <Scene className="-z-10" />
-        <Container className="pt-28 sm:pt-32">
-          <PillBadge onPanel icon={<Sparkles size={14} />}>Lend and borrow close to home</PillBadge>
-          <h1 className="mt-6 text-[clamp(2.4rem,5vw,3.9rem)]">
-            <span className="hero-line"><span>Lend what you own.</span></span>
-            <span className="hero-line"><span className="text-sweep">Earn extra money.</span></span>
-            <span className="hero-line"><span>Borrow, don’t buy.</span></span>
+        <Container>
+          <PillBadge onPanel icon={<Sparkles size={14} />}>For verified {university.shortName} students</PillBadge>
+          <h1 className="mt-6 text-[clamp(2.3rem,5.2vw,4.5rem)] leading-[1.02]">
+            <span className="hero-line"><span>Lend it and earn.</span></span>
+            <span className="hero-line"><span className="text-brand">Borrow it and save.</span></span>
           </h1>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-on-panel/80">Your camera, drill or tent can earn while you’re not using it. And a neighbour gets it for a few days, at a fraction of the shop price.</p>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">Your camera, calculator or guitar can earn while you’re in class. Another student gets it for a few days, at a fraction of the shop price.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink to="/browse" size="lg">Browse items<ArrowRight size={18} /></ButtonLink>
             <ButtonLink to={user ? '/items/new' : '/register'} size="lg" variant="glass">{user ? 'List an item' : 'Start earning'}</ButtonLink>
@@ -88,7 +88,7 @@ export default function HomePage() {
       </Container></section>
 
       <section className={section}><Container>
-        <SectionHead title="Ready to borrow near you" text="New on the shelf this week, with the daily price set by each owner." />
+        <SectionHead title="Ready to borrow on campus" text="New on the shelf this week, with the daily price set by each owner." />
         <QueryView query={latest} loading={<LoadingBlock rows={1} className="h-96" />}>{({ content: [lead, ...rest] }) => lead && (
           <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]"><LeadItem item={lead} /><div className="grid content-between gap-4">{rest.map((i) => <ItemLine key={i.id} item={i} />)}</div></div>
         )}</QueryView>
@@ -96,7 +96,7 @@ export default function HomePage() {
       </Container></section>
 
       <section className={section}><Container>
-        <SectionHead title="Explore by category" text="From exam calculators to camping tents. If you use it twice a year, someone nearby probably lends it." />
+        <SectionHead title="Explore by category" text="From exam calculators to camping tents. If you use it twice a year, someone on campus probably lends it." />
         <QueryView query={categories} loading={<LoadingBlock rows={2} className="h-44" />}>{(rows) => (
           <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-5">{rows.slice(0, 8).map((c) => (
             <li key={c.id}><Link to={`/browse?category=${c.id}`} className="group lift flex h-full flex-col rounded-2xl border border-border bg-surface p-5 sm:p-6">
@@ -118,12 +118,12 @@ export default function HomePage() {
       <PrivacySection />
 
       <section className={section}><Container>
-        <div className="reveal relative isolate overflow-hidden rounded-3xl border border-border bg-surface px-6 py-16 text-center shadow-[0_30px_70px_-20px_rgba(10,16,36,0.22)] sm:py-24">
-          <div className="absolute inset-0 -z-10 bg-[radial-gradient(32rem_20rem_at_95%_0%,rgba(245,158,11,0.22),transparent_70%),radial-gradient(34rem_20rem_at_5%_100%,rgba(63,84,160,0.16),transparent_70%)]" />
+        <div className="reveal relative isolate overflow-hidden rounded-3xl border border-border bg-surface px-6 py-16 text-center shadow-[0_30px_70px_-20px_rgba(28,25,23,0.22)] sm:py-24">
+          <div className="absolute inset-0 -z-10 bg-[radial-gradient(32rem_20rem_at_95%_0%,rgba(245,74,0,0.22),transparent_70%),radial-gradient(34rem_20rem_at_5%_100%,rgba(255,184,106,0.2),transparent_70%)]" />
           <h2 className="mx-auto max-w-2xl text-[clamp(2rem,4vw,3rem)]">What’s sitting unused on your shelf?</h2>
-          <p className="mx-auto mt-5 max-w-lg text-[17px] leading-relaxed text-muted">List one thing, set a price per day, and choose who can see it. For adults, 18 and over.</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3"><ButtonLink to="/items/new" size="lg">List your first item</ButtonLink><ButtonLink to="/communities" size="lg" variant="ghost">Find your community<ArrowRight size={17} /></ButtonLink></div>
-          <p className="mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted"><span className="flex items-center gap-1.5"><ShieldCheck size={15} className="text-accent" />Local moderators</span><span className="flex items-center gap-1.5"><Star size={15} className="text-accent" />Reviews after every return</span><span className="flex items-center gap-1.5"><MapPin size={15} className="text-accent" />Address never shown</span></p>
+          <p className="mx-auto mt-5 max-w-lg text-[17px] leading-relaxed text-muted">List one thing, set a price per day, and choose who can see it. For {university.shortName} students, 18 and over.</p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3"><ButtonLink to="/items/new" size="lg">List your first item</ButtonLink><ButtonLink to="/communities" size="lg" variant="ghost">Find your department<ArrowRight size={17} /></ButtonLink></div>
+          <p className="mt-9 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted"><span className="flex items-center gap-1.5"><ShieldCheck size={15} className="text-accent" />Student IDs checked</span><span className="flex items-center gap-1.5"><Star size={15} className="text-accent" />Reviews after every return</span><span className="flex items-center gap-1.5"><MapPin size={15} className="text-accent" />Address never shown</span></p>
         </div>
       </Container></section>
     </div>

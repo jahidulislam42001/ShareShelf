@@ -10,6 +10,7 @@ import { Pagination } from '@/shared/components/Pagination';
 import { EmptyState, LoadingBlock, QueryView } from '@/shared/components/States';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
+import { university } from '@/shared/config/university';
 import { cn } from '@/shared/utils/cn';
 import { plural } from '@/shared/utils/plural';
 import { FilterPanel } from '../components/FilterPanel';
@@ -28,14 +29,14 @@ export default function BrowsePage() {
   const changePage = (page: number) => { update({ page: page ? String(page + 1) : null }); window.scrollTo({ top: 0 }); };
   return (
     <>
-      <SceneBanner title={user?.primaryArea ? `Around ${user.primaryArea.name}` : 'Browse items'} description={user ? 'Borrow for a few days instead of buying. Your community comes first, then nearby areas.' : 'Borrow for a few days instead of buying. Join to see everything your own neighbourhood lends.'} />
+      <SceneBanner title={user ? `On campus at ${university.shortName}` : 'Browse items'} description={user ? 'Borrow for a few days instead of buying. Your department comes first.' : `Borrow for a few days instead of buying, from verified ${university.shortName} students.`} />
       <div className="mb-8 flex flex-wrap gap-3">
         <div className="relative min-w-60 flex-1">
           <Search size={18} className="absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search items" placeholder="Try calculator, tent or drill" className={cn(toolbarInputClass, 'w-full pl-11')} />
         </div>
         <select aria-label="Sort by" value={filters.sort} onChange={(e) => update({ sort: e.target.value })} className={cn(toolbarInputClass, 'pr-8')}>
-          <option value="NEAREST">Nearest first</option><option value="PRICE">Lowest price</option><option value="NEWEST">Newest first</option><option value="POPULAR">Most requested</option>
+          <option value="NEAREST">My department first</option><option value="PRICE">Lowest price</option><option value="NEWEST">Newest first</option><option value="POPULAR">Most requested</option>
         </select>
         <Button variant="outline" className="h-12 lg:hidden" icon={<SlidersHorizontal size={16} />} onClick={() => setShowFilters(true)}>Filters{activeCount > 0 && ` (${activeCount})`}</Button>
       </div>
@@ -46,7 +47,7 @@ export default function BrowsePage() {
             {(page) => page.content.length ? (
               <><p className="mb-4 text-sm text-muted" aria-live="polite">{plural(page.totalElements, 'item')}</p><ItemGrid items={page.content} /><Pagination page={page} onChange={changePage} /></>
             ) : (
-              <EmptyState icon={<Search />} title="Nothing here yet" action={activeCount || filters.q ? <Button variant="outline" onClick={() => { setText(''); clear(); }}>Clear search and filters</Button> : <ButtonLink to="/items/new">List an item</ButtonLink>}>No shared item matches. Try a wider area or fewer filters.</EmptyState>
+              <EmptyState icon={<Search />} title="Nothing here yet" action={activeCount || filters.q ? <Button variant="outline" onClick={() => { setText(''); clear(); }}>Clear search and filters</Button> : <ButtonLink to="/items/new">List an item</ButtonLink>}>No shared item matches. Try another word or fewer filters.</EmptyState>
             )}
           </QueryView>
         </div>

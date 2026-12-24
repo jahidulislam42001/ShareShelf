@@ -1,37 +1,77 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { Thing, type ThingName } from './ItemArt';
 
-/* A neighbourhood street in the site's navy, cream and gold: by day in the light theme, by night in the dark one.
-   The --scene-* colours are in styles/index.css. The ground line is y = 360. */
-const GROUND = 360;
-const cream = 'var(--scene-wall)', slate = '#33427a', gold = '#f59e0b', rust = '#b45309', ink = '#121a38';
-const artOnCream = { '--art-body': '#1b2547', '--art-accent': '#e08a0b', '--art-light': '#fffaf0', '--art-soft': '#a8926a' } as CSSProperties;
+/* A campus with a lending shelf in front of it: by day in the light theme, by night in the dark one.
+   The drawing is 1440 by 900 with the ground at y = 790. The --scene-* colours are in styles/index.css. */
+const GROUND = 790;
+const orange = '#f54a00', rust = '#9f2d00', ink = '#292524', cream = '#fff7ed', slate = '#45556c';
+const fill = (name: string) => `var(--scene-${name})`;
+const artOnCream = { '--art-body': '#44403b', '--art-accent': orange, '--art-light': '#fffaf5', '--art-soft': '#b8a998' } as CSSProperties;
 
-function Building({ x, w, floors, wall = cream, roof = rust, flat }: { x: number; w: number; floors: number; wall?: string; roof?: string; flat?: boolean }) {
-  const h = floors * 34 + 30, top = GROUND - h, cols = Math.floor((w - 12) / 26), gap = (w - cols * 14) / (cols + 1);
+const FLOOR = 46;
+/** Floors of glass between pale slabs, with balconies that shift from floor to floor. */
+function Block({ x, w, floors }: { x: number; w: number; floors: number }) {
+  const top = GROUND - floors * FLOOR, panes = Math.round(w / 22), pane = (w - 12) / panes;
   return (
     <g>
-      <rect x={x} y={top} width={w} height={h} fill={wall} />
-      <rect x={x + w - 9} y={top} width="9" height={h} fill="#0a1024" opacity=".1" />
-      {flat ? <rect x={x - 5} y={top - 8} width={w + 10} height="9" rx="2" fill={roof} /> : <path d={`M${x - 9} ${top + 1} ${x + w / 2} ${top - w * 0.34}l${w / 2 + 9} ${w * 0.34 + 1}z`} fill={roof} />}
-      {Array.from({ length: floors * cols }, (_, i) => {
-        const c = i % cols, r = Math.floor(i / cols), lit = (i * 7 + r * 5 + x) % 3 !== 0;
-        return <rect key={i} x={x + gap + c * (14 + gap)} y={top + 14 + r * 34} width="14" height="19" rx="1.5" fill={lit ? 'var(--scene-window)' : wall === cream ? '#8792bd' : '#212c5a'} />;
+      <rect x={x + w * 0.28} y={top - 20} width={w * 0.2} height="20" fill={fill('lit')} />
+      <rect x={x} y={top} width={w} height={GROUND - top} fill={fill('wall')} />
+      {Array.from({ length: floors }, (_, r) => {
+        const y = top + r * FLOOR, seed = r * 7 + x;
+        return (
+          <g key={r}>
+            <rect x={x + 6} y={y + 8} width={w - 12} height={FLOOR - 10} fill={fill('glass')} />
+            {Array.from({ length: panes }, (_, c) => {
+              const tone = (seed + c * 5) % 11;
+              return tone < 4 && <rect key={c} x={x + 6 + c * pane} y={y + 8} width={pane} height={FLOOR - 10} fill={fill(tone === 0 ? 'lit' : 'glass-2')} />;
+            })}
+            <path d={Array.from({ length: panes - 1 }, (_, c) => `M${x + 6 + (c + 1) * pane} ${y + 8}v${FLOOR - 10}`).join('')} stroke={fill('frame')} strokeWidth="1.500" opacity=".7" />
+            <rect x={x + 10 + (seed % 5) * ((w - 20) * 0.11)} y={y + FLOOR - 17} width={w * 0.46} height="17" fill={fill('rail')} />
+            <rect x={x - 4} y={y} width={w + 8} height="7" fill={fill('slab')} />
+          </g>
+        );
       })}
-      <rect x={x + w / 2 - 8} y={GROUND - 26} width="16" height="26" rx="2" fill={wall === cream ? slate : rust} />
+      <rect x={x + w - 8} y={top} width="8" height={GROUND - top} fill="#000" opacity=".07" />
     </g>
   );
 }
-const Tree = ({ x, s = 1, tone = 'var(--scene-tree)' }: { x: number; s?: number; tone?: string }) => (
-  <g transform={`translate(${x} ${GROUND}) scale(${s})`}><path d="M-3 0v-34h6V0z" fill="#6b3b12" /><circle cy="-50" r="22" fill={tone} /><circle cx="-14" cy="-38" r="14" fill={tone} /><circle cx="15" cy="-40" r="15" fill={tone} /><circle cx="-6" cy="-57" r="9" fill="#fff" opacity=".09" /></g>
+const Brick = ({ x, w, h, pattern }: { x: number; w: number; h: number; pattern: string }) => (
+  <g><rect x={x} y={GROUND - h} width={w} height={h} fill={fill('brick')} /><rect x={x} y={GROUND - h} width={w} height={h} fill={`url(#${pattern})`} /><rect x={x - 3} y={GROUND - h - 6} width={w + 6} height="8" fill={fill('slab')} /></g>
 );
-const Lamp = ({ x }: { x: number }) => <g><circle cx={x} cy={GROUND - 66} r="26" fill={gold} style={{ opacity: 'var(--scene-lamp)' }} /><path d={`M${x} ${GROUND}v-62`} stroke={ink} strokeWidth="3" /><circle cx={x} cy={GROUND - 66} r="6" fill="#fde68a" /></g>;
 
-interface PersonProps { x: number; top: string; skin: string; hair?: string; scarf?: string; flip?: boolean; carries?: ThingName; standing?: boolean }
-function Person({ x, top, skin, hair = '#1a1325', scarf, flip, carries, standing }: PersonProps) {
+/** A broad crown with a shaded underside, on a forked trunk. */
+function Tree({ x, y = GROUND + 6, s = 1 }: { x: number; y?: number; s?: number }) {
   return (
-    <g transform={`translate(${x} ${GROUND + 12}) scale(${flip ? -1 : 1} 1)`} strokeLinecap="round">
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <path d="M-6 0 -4-50-34-82M4-46 34-84M-6 0h13L4-60" fill="#6b4530" stroke="#6b4530" strokeWidth="6" strokeLinecap="round" />
+      <path d="M-128-84q-10-26 18-34 6-30 40-30 18-26 52-20 28-20 58 2 34-6 46 22 34 2 34 34 14 22-14 32z" fill={fill('tree-3')} />
+      <path d="M-122-94q-6-20 18-26 6-26 36-28 20-22 50-16 28-16 54 2 32-4 42 22 30 2 30 28 6 12-4 20-50-20-112-14-66-6-114 12z" fill={fill('tree')} />
+      <path d="M-66-144q22-18 48-14 28-14 52 2 26-2 36 14-34-10-70-4-36-6-66 2z" fill={fill('tree-2')} />
+      <path d="M-84-112l10-5M-50-122l11-4M-12-116l11-3M26-124l11 2M58-114l10 4M-30-138l10-2M8-142l11 1M44-138l9 3M82-112l8 4" stroke={fill('tree-3')} strokeWidth="2.500" strokeLinecap="round" />
+    </g>
+  );
+}
+const Lamp = ({ x }: { x: number }) => <g><circle cx={x} cy={GROUND - 92} r="46" fill="#ffb86a" style={{ opacity: fill('lamp') }} /><path d={`M${x} ${GROUND + 8}v-96`} stroke={ink} strokeWidth="4" /><circle cx={x} cy={GROUND - 92} r="8" fill="#ffd6a8" /></g>;
+
+function Bus({ x }: { x: number }) {
+  return (
+    <g transform={`translate(${x} ${GROUND - 118})`}>
+      <path d="M0 22A20 20 0 0 1 20 2H270a26 26 0 0 1 26 24l6 62v34H0z" fill={fill('bus')} />
+      <path d="M0 84h301l1 18H0z" fill={orange} /><path d="M0 78h300v3H0z" fill={rust} />
+      {[14, 70, 126, 182].map((w) => <rect key={w} x={w} y="20" width="48" height="44" rx="5" fill={ink} />)}
+      <path d="M242 20h30a10 10 0 0 1 10 9l5 43h-45z" fill={ink} /><path d="M20 24h14L22 50zM76 24h14L78 50zM250 24h12l-10 26z" fill="#fff" opacity=".14" />
+      {[62, 236].map((c) => <g key={c}><circle cx={c} cy="122" r="21" fill={ink} /><circle cx={c} cy="122" r="9" fill="#a8a29e" /></g>)}
+      <rect x="292" y="104" width="10" height="9" rx="2" fill="#ffd6a8" />
+    </g>
+  );
+}
+
+interface PersonProps { x: number; top: string; skin: string; scarf?: string; flip?: boolean; carries?: ThingName; standing?: boolean }
+function Person({ x, top, skin, scarf, flip, carries, standing }: PersonProps) {
+  const hair = '#1c1917';
+  return (
+    <g transform={`translate(${x} ${GROUND + 30}) scale(${flip ? -1.45 : 1.45} 1.45)`} strokeLinecap="round">
       <path d={standing ? 'M-4 0v-26M4 0v-26' : 'M-9 0l7-26M9-1 2-26'} stroke={ink} strokeWidth="7" />
       <path d="M-10-26v-20a10 10 0 0 1 20 0v20z" fill={top} />
       {scarf ? <path d="M-9-66a9 10 0 0 1 18 0v14q-9 7-18 0z" fill={scarf} /> : <path d="M-8.500-64a8.500 9.500 0 0 1 17 0v3h-17z" fill={hair} />}
@@ -44,74 +84,86 @@ function Person({ x, top, skin, hair = '#1a1325', scarf, flip, carries, standing
   );
 }
 
-/** The community shelf: a street stall where neighbours keep things to lend. */
+/** The lending shelf: a stall where students keep things for each other. */
 function Stall({ x }: { x: number }) {
   const shelf = (y: number, items: ThingName[]) => (
-    <g>{items.map((name, i) => <svg key={name} x={x + 14 + i * 48} y={y - 39} width="42" height="42" viewBox="0 0 100 100" overflow="visible"><Thing name={name} /></svg>)}<rect x={x + 4} y={y} width="206" height="6" fill="#8a4b12" /></g>
+    <g>{items.map((name, i) => <svg key={name} x={14 + i * 48} y={y - 39} width="42" height="42" viewBox="0 0 100 100" overflow="visible"><Thing name={name} /></svg>)}<rect x="4" y={y} width="206" height="6" fill="#a65f33" /></g>
   );
   return (
-    <g style={artOnCream}>
-      <ellipse cx={x + 107} cy={GROUND + 4} rx="180" ry="26" fill={gold} style={{ opacity: 'var(--scene-lamp)' }} />
-      <rect x={x} y={GROUND - 154} width="214" height="160" fill="#fff6e0" />
-      <path d={`M${x} ${GROUND - 154}v162M${x + 214} ${GROUND - 154}v162`} stroke="#6b3b12" strokeWidth="9" />
-      {shelf(GROUND - 88, ['camera', 'guitar', 'calculator', 'books'])}
-      {shelf(GROUND - 32, ['drill', 'cricket', 'mixer', 'plant'])}
-      <rect x={x + 4} y={GROUND - 26} width="206" height="32" fill={slate} />
-      {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${x - 14 + i * 30.250} ${GROUND - 192}h30.250v42a15.120 15.120 0 0 1-30.250 0z`} fill={i % 2 ? cream : gold} />)}
-      <rect x={x - 18} y={GROUND - 198} width="250" height="10" rx="4" fill={rust} />
+    <g transform={`translate(${x} ${GROUND + 24}) scale(1.3)`} style={artOnCream}>
+      <ellipse cx="107" cy="0" rx="180" ry="22" fill="#ffb86a" style={{ opacity: fill('lamp') }} />
+      <rect y="-154" width="214" height="154" fill="#ffedd4" />
+      <path d="M0-154V2M214-154V2" stroke="#6b4530" strokeWidth="9" />
+      {shelf(-88, ['camera', 'guitar', 'calculator', 'books'])}
+      {shelf(-32, ['drill', 'cricket', 'mixer', 'headphones'])}
+      <rect x="4" y="-26" width="206" height="26" fill={slate} />
+      {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${-14 + i * 30.25}-192h30.250v42a15.120 15.120 0 0 1-30.250 0z`} fill={i % 2 ? cream : orange} />)}
+      <rect x="-18" y="-198" width="250" height="10" rx="4" fill={rust} />
     </g>
   );
 }
-const Cloud = ({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path className="cloud" style={{ animationDelay: `${delay}s`, opacity: 'var(--scene-cloud)' }} d="M12 34a14 14 0 0 1 4-27 22 22 0 0 1 42-3 17 17 0 0 1 29 9 11 11 0 0 1-1 21z" fill="#fff" /></g>;
+const Cloud = ({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path className="cloud" style={{ animationDelay: `${delay}s`, opacity: fill('cloud') }} d="M12 34a14 14 0 0 1 4-27 22 22 0 0 1 42-3 17 17 0 0 1 29 9 11 11 0 0 1-1 21z" fill="#fff" /></g>;
 
-function Street({ children }: { children?: ReactNode }) {
+const stars = [[520, 60], [610, 140], [700, 40], [790, 100], [880, 50], [960, 150], [1050, 30], [1130, 90], [1210, 40], [1330, 60], [1400, 30], [300, 90], [180, 50], [420, 170], [80, 140]] as const;
+const far = [[0, 190], [120, 260], [230, 170], [560, 250], [700, 330], [1010, 300]] as const;
+
+function Campus() {
+  const brick = useId();
   return (
     <>
-      <g fill="var(--scene-far)">{[[0, 60, 150], [80, 46, 205], [150, 70, 120], [330, 54, 230], [400, 80, 160], [610, 60, 190], [690, 50, 260], [960, 70, 215], [1050, 46, 270], [1110, 84, 170], [1290, 60, 240], [1365, 80, 180]].map(([x = 0, w = 0, h = 0]) => <rect key={x} x={x} y={GROUND - h} width={w} height={h} />)}</g>
-      <Building x={26} w={104} floors={3} />
-      <Building x={150} w={86} floors={5} wall={slate} roof={ink} flat />
-      <Building x={262} w={120} floors={4} roof={rust} flat />
-      <Building x={408} w={92} floors={2} />
-      <Building x={870} w={112} floors={3} />
-      <Building x={1004} w={92} floors={6} wall={slate} roof={ink} flat />
-      <Building x={1122} w={130} floors={4} roof={rust} flat />
-      <Building x={1284} w={104} floors={2} />
-      <rect y={GROUND} width="1440" height="80" fill="var(--c-ground)" />
-      <path d={`M0 ${GROUND + 16}h1440v14H0z`} fill="var(--scene-road)" />
-      {[14, 246, 520, 842, 1108, 1268, 1412].map((x, i) => <Tree key={x} x={x} s={i % 2 ? 1.2 : 0.95} tone={i % 3 ? 'var(--scene-tree)' : 'var(--scene-tree-2)'} />)}
-      {[395, 860, 1262].map((x) => <Lamp key={x} x={x} />)}
-      {children}
-      <Person x={92} top={rust} skin="#a9703f" carries="guitar" />
-      <Person x={318} top={gold} skin="#c98d5b" scarf="#f3ead8" flip />
-      <Person x={566} top="#f3ead8" skin="#8a5630" carries="box" />
-      <Person x={806} top={slate} skin="#c98d5b" flip standing />
-      <Person x={836} top={rust} skin="#a9703f" scarf={gold} standing carries="camera" />
-      <Person x={1070} top={gold} skin="#8a5630" flip carries="drill" />
-      <Person x={1210} top="#f3ead8" skin="#c98d5b" scarf={slate} />
+      <defs><pattern id={brick} width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 9 0l9 9-9 9z" fill="none" stroke={fill('brick-2')} strokeWidth="1.400" strokeDasharray="3 2" opacity=".75" /></pattern></defs>
+      {stars.map(([x, y]) => <circle key={x} cx={x} cy={y} r="1.800" fill="#fde9c8" style={{ opacity: fill('star') }} />)}
+      <circle cx="1010" cy="150" r="96" fill={fill('glow')} /><circle cx="1010" cy="150" r="44" fill={fill('sun')} />
+      <Cloud x={560} y={110} s={1.7} /><Cloud x={860} y={200} s={1.2} delay={-6} /><Cloud x={1080} y={60} s={1.5} delay={-10} /><Cloud x={220} y={190} s={1.3} delay={-3} />
+      <path d="M640 250q9-10 16 0 9-10 16 0M700 220q7-8 13 0 7-8 13 0M905 100q7-8 13 0 7-8 13 0" fill="none" stroke={ink} strokeWidth="2.500" opacity=".5" />
+      <g fill={fill('far')}>{far.map(([x, h]) => <rect key={x} x={x} y={GROUND - h} width="104" height={h} />)}</g>
+      <Block x={40} w={150} floors={5} />
+      <Brick x={196} w={44} h={300} pattern={brick} />
+      <Block x={246} w={170} floors={6} />
+      <Block x={424} w={120} floors={7} />
+      <Block x={552} w={170} floors={10} />
+      <Brick x={728} w={52} h={510} pattern={brick} />
+      <Block x={786} w={160} floors={8} />
+      <Block x={954} w={96} floors={6} />
+      {/* The nearest wing leans towards the viewer. */}
+      <g transform="translate(1440 0) skewY(-7) translate(-1440 0)"><Brick x={1062} w={64} h={640} pattern={brick} /><Block x={1132} w={320} floors={14} /></g>
+      <rect y={GROUND - 26} width="1440" height="150" fill={fill('ground')} />
+      <Tree x={90} s={1.05} /><Tree x={330} s={0.85} /><Tree x={560} s={1.1} /><Tree x={800} s={0.9} /><Tree x={1040} s={1.15} />
+      <path d={`M0 ${GROUND - 40}h1440M0 ${GROUND - 14}h1440${Array.from({ length: 80 }, (_, i) => `M${i * 18 + 6} ${GROUND - 46}v44`).join('')}`} stroke={fill('fence')} strokeWidth="2.500" />
+      <path d={`M0 ${GROUND + 34}h1440v80H0z`} fill={fill('road')} />
+      <Lamp x={480} /><Lamp x={775} />
+      <Bus x={1128} />
+      <Stall x={820} />
+      <Tree x={1420} y={GROUND + 60} s={0.9} />
+      <rect width="1440" height="900" style={{ opacity: fill('shade') }} fill="#0c0a09" />
+      <Person x={120} top={orange} skin="#a9703f" carries="guitar" />
+      <Person x={350} top={slate} skin="#c98d5b" scarf="#ffedd4" flip />
+      <Person x={610} top="#ffedd4" skin="#8a5630" carries="box" />
+      <Person x={742} top={slate} skin="#a9703f" flip standing />
+      <Person x={1126} top={rust} skin="#c98d5b" scarf="#ffb86a" flip carries="camera" standing />
+      <Person x={1290} top={orange} skin="#8a5630" carries="calculator" />
     </>
   );
 }
 
-const stars = [[60, 40], [190, 92], [310, 30], [450, 70], [560, 24], [700, 84], [820, 36], [930, 100], [1180, 40], [1330, 90], [1400, 30], [250, 140], [620, 130], [1090, 126]] as const;
-
-const street = {
-  hero: 'w-full h-[300px] sm:h-[340px] xl:h-[23.6vw]',
-  banner: 'h-[92%] w-full sm:w-[70%]',
-  footer: 'w-full h-[92%]',
-  side: 'w-full h-[300px] xl:h-[360px]',
+const views = {
+  hero: { viewBox: '0 0 1440 900', align: 'xMaxYMax' },
+  banner: { viewBox: '440 515 1000 345', align: 'xMaxYMax' },
+  footer: { viewBox: '0 440 1440 430', align: 'xMidYMax' },
+  gate: { viewBox: '560 40 700 830', align: 'xMidYMax' },
 };
-/** Sky, sun or moon, and street. Fills its positioned parent. The banner leaves room for a title on its left. */
-export function Scene({ className, variant = 'hero' }: { className?: string; variant?: keyof typeof street }) {
+/** Sky and campus. Fills its positioned parent. The hero fades into the page where the text stands. */
+export function Scene({ className, variant = 'hero' }: { className?: string; variant?: keyof typeof views }) {
+  const { viewBox, align } = views[variant];
   return (
-    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden bg-(image:--scene-sky)', className)}>
-      <svg viewBox="0 0 1440 420" className="absolute top-0 right-0 h-[420px] w-[1440px] max-w-none">
-        {stars.map(([x, y]) => <circle key={x} cx={x} cy={y * 2.2} r="1.500" fill="#fde68a" style={{ opacity: 'var(--scene-star)' }} />)}
-        <Cloud x={790} y={150} s={1.4} /><Cloud x={1010} y={250} delay={-6} /><Cloud x={1300} y={70} s={1.1} delay={-10} />
-      </svg>
-      <div className={cn('absolute rounded-full bg-[#fcd34d] shadow-[0_0_90px_36px_var(--scene-glow)]', variant === 'hero' ? 'top-[11%] right-[8%] size-9 sm:top-[17%] sm:right-[11%] sm:size-20' : 'top-6 right-[8%] size-11')} />
-      <svg viewBox="0 90 1440 310" preserveAspectRatio={variant === 'banner' || variant === 'footer' ? 'xMaxYMax slice' : 'xMidYMax slice'} className={cn('absolute right-0 bottom-0', street[variant])}>
-        <Street><Stall x={588} /></Street>
-      </svg>
+    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', variant !== 'hero' && 'bg-(image:--scene-sky)', className)}>
+      <svg viewBox={viewBox} preserveAspectRatio={`${align} slice`} className={cn('absolute right-0 bottom-0 w-full', variant === 'hero' ? 'h-[27rem] bg-(image:--scene-sky) sm:h-full' : 'h-full', variant === 'banner' && 'sm:w-2/3')}><Campus /></svg>
+      {variant === 'hero' && (
+        <>
+          <div className="absolute inset-x-0 bottom-0 h-[27rem] bg-linear-to-b from-bg to-transparent to-45% sm:h-full sm:bg-linear-to-r sm:from-bg sm:from-8% sm:via-bg/82 sm:via-38% sm:to-72%" />
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-bg to-transparent sm:h-44" />
+        </>
+      )}
     </div>
   );
 }

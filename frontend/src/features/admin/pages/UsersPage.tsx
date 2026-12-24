@@ -12,7 +12,7 @@ import { Pagination } from '@/shared/components/Pagination';
 import { EmptyState, FormError, QueryView } from '@/shared/components/States';
 import { useDebounced } from '@/shared/hooks/useDebounced';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
-import { accountStatusLabels, optionsOf, roleLabels } from '@/shared/lib/labels';
+import { accountStatusLabels, optionsOf, roleLabels, studentIdStatusLabels } from '@/shared/lib/labels';
 import type { AdminUser, Role } from '@/shared/types/domain';
 import { useAdminAreas, useAdminUsers, useSetUserRole, useSetUserStatus } from '../hooks/useAdmin';
 
@@ -39,7 +39,7 @@ export default function UsersPage() {
       <QueryView query={users}>{(data) => data.content.length ? <><ul className="divide-y divide-border rounded-2xl border border-border bg-surface">{data.content.map((u) => (
         <li key={u.id} className="flex flex-wrap items-center gap-4 p-4 sm:px-6"><Avatar name={u.fullName} url={u.avatarUrl} />
           <div className="min-w-52 flex-1"><Link to={`/users/${u.id}`} className="font-medium hover:text-accent">{u.fullName}</Link><p className="text-sm text-muted">{u.email}{u.primaryArea && `, ${u.primaryArea.name}`}</p></div>
-          <Badge tone={u.role === 'MEMBER' ? 'neutral' : 'gold'}>{roleLabels[u.role]}</Badge>{u.status !== 'ACTIVE' && <Badge tone="danger">{accountStatusLabels[u.status]}</Badge>}
+          {u.studentIdStatus && u.studentIdStatus !== 'VERIFIED' && <Badge>{studentIdStatusLabels[u.studentIdStatus]}</Badge>}<Badge tone={u.role === 'MEMBER' ? 'neutral' : 'brand'}>{roleLabels[u.role]}</Badge>{u.status !== 'ACTIVE' && <Badge tone="danger">{accountStatusLabels[u.status]}</Badge>}
           {u.id !== me.id && <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'role', user: u })}>Change role</Button><Button size="sm" variant={u.status === 'ACTIVE' ? 'danger' : 'primary'} onClick={() => { setUserStatus.reset(); setDialog({ kind: 'status', user: u }); }}>{u.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'}</Button></div>}
         </li>
       ))}</ul><Pagination page={data} onChange={setPage} /></> : <EmptyState title="No users match">Try another name or fewer filters.</EmptyState>}</QueryView>
@@ -56,8 +56,8 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
   return (
     <Modal title={`Role of ${user.fullName}`} onClose={onClose}><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); save.mutate({ id: user.id, role, areaIds }); }}>
       <SelectField label="Role" options={optionsOf(roleLabels)} value={role} onChange={(e) => setRole(e.target.value as Role)} />
-      {role === 'MODERATOR' && <AreaChecklist label="Areas to moderate" options={(areas.data ?? []).filter((a) => a.active && (a.type === 'NEIGHBORHOOD' || a.type === 'RESIDENTIAL_AREA'))} value={areaIds} onChange={setAreaIds} />}
-      {role === 'ADMIN' && <p className="rounded-xl bg-gold/10 px-4 py-3 text-sm">Administrators can manage every area, account and setting.</p>}
+      {role === 'MODERATOR' && <AreaChecklist label="Departments and clubs to moderate" options={(areas.data ?? []).filter((a) => a.active && a.type !== 'UNIVERSITY')} value={areaIds} onChange={setAreaIds} />}
+      {role === 'ADMIN' && <p className="rounded-xl bg-brand/10 px-4 py-3 text-sm">Administrators can manage every group, account and setting.</p>}
       <FormError error={save.error} /><Button type="submit" className="w-full" loading={save.isPending}>Save role</Button>
     </form></Modal>
   );

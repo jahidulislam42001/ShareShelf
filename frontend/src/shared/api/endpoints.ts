@@ -13,6 +13,7 @@ export const endpoints = {
   users: {
     me: '/users/me',
     myAvatar: '/users/me/avatar',
+    myStudentId: '/users/me/student-id',
     myPassword: '/users/me/password',
     myBlocks: '/users/me/blocks',
     byId: (id: string) => `/users/${id}`,
@@ -75,6 +76,8 @@ export const endpoints = {
   },
   admin: {
     statistics: '/admin/statistics',
+    studentIds: '/admin/student-ids',
+    studentId: (userId: string) => `/admin/student-ids/${userId}`,
     users: '/admin/users',
     userStatus: (id: string) => `/admin/users/${id}/status`,
     userRole: (id: string) => `/admin/users/${id}/role`,

@@ -1,7 +1,8 @@
 import { db, newId, now, type UserRow } from '../db';
-import { findArea, isBlocked, toCurrentUser, toItemSummary, toPublicProfile, toReview, findUser, isCommunity, canView, userRef } from '../mappers';
+import { academicYears, isUniversityEmail, university, universityEmailMessage } from '@/shared/config/university';
+import { findArea, isBlocked, toCurrentUser, toItemSummary, toPublicProfile, toReview, findUser, canView, notify, userRef } from '../mappers';
 import { HttpError, conflict, forbidden, invalid, paginate, route } from '../server';
-import { storeImages, stringList, text } from './util';
+import { oneOf, storeImages, stringList, text } from './util';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function checkPassword(value: string, field = 'password') {
@@ -29,14 +30,20 @@ route('POST', '/auth/register', ({ body }) => {
   const fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
   const email = text(body, 'email', { label: 'Email' }).toLowerCase();
   if (!EMAIL.test(email)) throw invalid('email', 'Enter a valid email address.');
+  if (!isUniversityEmail(email)) throw invalid('email', universityEmailMessage);
   const password = checkPassword(text(body, 'password', { label: 'Password' }));
-  if (body.adultConfirmed !== true) throw invalid('adultConfirmed', 'You must be at least 18 to use ShareShelf.');
-  const area = findArea(text(body, 'primaryAreaId', { label: 'Your area' }));
-  if (!area.active || !isCommunity(area)) throw invalid('primaryAreaId', 'Choose an active neighbourhood or residential area.');
+  if (body.studentConfirmed !== true) throw invalid('studentConfirmed', `ShareShelf is for current ${university.shortName} students aged 18 or over.`);
+  const studentId = text(body, 'studentId', { label: 'Student ID' });
+  if (!university.studentIdPattern.test(studentId)) throw invalid('studentId', university.studentIdHint);
+  const academicYear = oneOf(body, 'academicYear', academicYears);
+  const department = findArea(text(body, 'departmentId', { label: 'Your department' }));
+  if (!department.active || department.type !== 'DEPARTMENT') throw invalid('departmentId', 'Choose your department.');
   if (db.users.some((u) => u.email === email)) throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', [{ field: 'email', message: 'An account with this email already exists.' }]);
-  const user: UserRow = { id: newId(), fullName, email, password, phone: null, bio: '', avatarUrl: null, role: 'MEMBER', status: 'ACTIVE', emailVerified: false, preferredAreaIds: [], moderatedAreaIds: [], createdAt: now() };
+  if (db.users.some((u) => u.student?.studentId === studentId)) throw new HttpError(409, 'STUDENT_ID_TAKEN', 'This student ID already has an account.', [{ field: 'studentId', message: 'This student ID already has an account.' }]);
+  const user: UserRow = { id: newId(), fullName, email, password, phone: null, bio: '', avatarUrl: null, role: 'MEMBER', status: 'ACTIVE', emailVerified: false, preferredAreaIds: [], moderatedAreaIds: [], createdAt: now(),
+    student: { studentId, departmentId: department.id, academicYear, status: 'MISSING', photoUrl: null, submittedAt: null, verifiedAt: null, rejectionReason: null } };
   db.users.push(user);
-  db.memberships.push({ id: newId(), userId: user.id, areaId: area.id, type: 'PRIMARY', status: area.joinPolicy === 'OPEN' ? 'ACTIVE' : 'PENDING', message: 'Joined at registration.', joinedAt: now() });
+  db.memberships.push({ id: newId(), userId: user.id, areaId: department.id, type: 'PRIMARY', status: 'ACTIVE', message: 'Joined at registration.', joinedAt: now() });
   sendEmail(user, 'VERIFY');
   // The verification token is never part of the response: it only travels by email.
   return { email };
@@ -69,7 +76,12 @@ route('POST', '/auth/reset-password', ({ body }) => {
 
 route('GET', '/users/me', ({ user }) => toCurrentUser(user));
 route('PATCH', '/users/me', ({ user, body }) => {
-  if ('fullName' in body) user.fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
+  if ('fullName' in body) {
+    const fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
+    // The name was compared with the ID card, so it can't change afterwards.
+    if (fullName !== user.fullName && (user.student?.status === 'VERIFIED' || user.student?.status === 'PENDING')) throw invalid('fullName', 'Your name matches your student ID, so it can’t be changed.');
+    user.fullName = fullName;
+  }
   if ('bio' in body) user.bio = String(body.bio ?? '').trim().slice(0, 300);
   if ('phone' in body) user.phone = String(body.phone ?? '').trim() || null;
   if ('preferredAreaIds' in body) user.preferredAreaIds = stringList(body.preferredAreaIds).filter((id) => db.areas.some((a) => a.id === id && a.active));
@@ -79,6 +91,15 @@ route('POST', '/users/me/avatar', async ({ user, files }) => {
   const [image] = await storeImages(files.slice(0, 1));
   if (!image) throw invalid('images', 'Choose a photo.');
   user.avatarUrl = image.url;
+  return toCurrentUser(user);
+});
+route('POST', '/users/me/student-id', async ({ user, files }) => {
+  if (!user.student) throw forbidden('This account isn’t a student account.');
+  if (user.student.status === 'VERIFIED' || user.student.status === 'PENDING') throw conflict('ALREADY_SENT', 'Your student ID is already checked or waiting.');
+  const [image] = await storeImages(files.slice(0, 1));
+  if (!image) throw invalid('images', 'Choose a photo of your student ID card.');
+  Object.assign(user.student, { status: 'PENDING', photoUrl: image.url, submittedAt: now(), rejectionReason: null });
+  db.users.filter((u) => u.role === 'ADMIN').forEach((u) => notify(u.id, 'STUDENT_ID', 'A student ID needs checking', user.fullName, '/admin/student-ids'));
   return toCurrentUser(user);
 });
 route('PUT', '/users/me/password', ({ user, body }) => {

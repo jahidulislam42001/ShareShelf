@@ -28,8 +28,8 @@ export default function ProfilePage() {
   const [section, setSection] = useState<Section>('details');
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Your profile" action={<ButtonLink variant="outline" size="sm" to={`/users/${user.id}`}>See public profile</ButtonLink>} />
-      <Tabs label="Profile sections" value={section} onChange={setSection} items={[{ value: 'details', label: 'Details' }, { value: 'communities', label: 'Communities' }, { value: 'security', label: 'Password' }, { value: 'blocked', label: 'Blocked people' }]} />
+      <PageHeader title="Your profile" action={<div className="flex flex-wrap gap-2.5">{user.student && <ButtonLink variant="outline" size="sm" to="/student-id">Student ID</ButtonLink>}<ButtonLink variant="outline" size="sm" to={`/users/${user.id}`}>See public profile</ButtonLink></div>} />
+      <Tabs label="Profile sections" value={section} onChange={setSection} items={[{ value: 'details', label: 'Details' }, { value: 'communities', label: 'Departments and clubs' }, { value: 'security', label: 'Password' }, { value: 'blocked', label: 'Blocked people' }]} />
       {section === 'details' && <Details />}
       {section === 'communities' && <Communities />}
       {section === 'security' && <Password />}
@@ -43,6 +43,7 @@ function Details() {
   const update = useUpdateProfile();
   const avatar = useSetAvatar();
   const { register, handleSubmit, setError, formState: { errors, isDirty } } = useForm<ProfileForm>({ resolver: zodResolver(profileSchema), values: { fullName: user.fullName, bio: user.bio, phone: user.phone ?? '' } });
+  const nameLocked = user.student?.status === 'VERIFIED' || user.student?.status === 'PENDING';
   const choose = (file?: File) => {
     if (!file) return;
     const problem = validateImage(file);
@@ -51,12 +52,12 @@ function Details() {
   return (
     <Card>
       <div className="mb-7 flex items-center gap-5"><Avatar name={user.fullName} url={user.avatarUrl} size="lg" />
-        <label className="inline-flex h-9 cursor-pointer items-center rounded-xl border border-border px-4 text-[13px] font-semibold hover:border-gold has-focus-visible:outline-2 has-focus-visible:outline-gold">{avatar.isPending ? 'Uploading' : 'Change photo'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={(e) => choose(e.target.files?.[0])} /></label></div>
+        <label className="inline-flex h-9 cursor-pointer items-center rounded-xl border border-border px-4 text-[13px] font-semibold hover:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand">{avatar.isPending ? 'Uploading' : 'Change photo'}<input type="file" className="sr-only" accept="image/jpeg,image/png,image/webp" onChange={(e) => choose(e.target.files?.[0])} /></label></div>
       <form noValidate className="space-y-5" onSubmit={handleSubmit((v) => update.mutate(v, { onError: (e) => applyFieldErrors(e, setError, ['fullName', 'bio', 'phone']) }))}>
-        <TextField label="Full name" error={errors.fullName?.message} {...register('fullName')} />
+        <TextField label="Full name" readOnly={nameLocked} hint={nameLocked ? 'Checked against your student ID, so it can’t be changed.' : undefined} error={errors.fullName?.message} {...register('fullName')} />
         <TextAreaField label="About you" optional rows={3} hint="Shown on your public profile." error={errors.bio?.message} {...register('bio')} />
-        <TextField label="Email" value={user.email} readOnly disabled hint={user.emailVerified ? 'Confirmed. Other members never see it.' : 'Not confirmed yet.'} />
-        <TextField label="Phone" optional type="tel" autoComplete="tel" hint="Private. Other members never see it." error={errors.phone?.message} {...register('phone')} />
+        <TextField label="Email" value={user.email} readOnly disabled hint={user.emailVerified ? 'Confirmed. Other students never see it.' : 'Not confirmed yet.'} />
+        <TextField label="Phone" optional type="tel" autoComplete="tel" hint="Private. Other students never see it." error={errors.phone?.message} {...register('phone')} />
         <FormError error={update.error} />
         <Button type="submit" disabled={!isDirty} loading={update.isPending}>Save changes</Button>
       </form>
@@ -70,22 +71,22 @@ function Communities() {
   const update = useUpdateProfile();
   const [preferred, setPreferred] = useState(user.preferredAreaIds);
   const mine = user.memberships.map((m) => m.area.id);
-  const options = (areas.data ?? []).filter((a) => a.type === 'NEIGHBORHOOD' && !mine.includes(a.id));
+  const options = (areas.data ?? []).filter((a) => a.type !== 'UNIVERSITY' && !mine.includes(a.id));
   return (
     <div className="space-y-5">
       <Card>
-        <CardTitle action={<ButtonLink to="/communities" variant="outline" size="sm">Find communities</ButtonLink>}>Your communities</CardTitle>
+        <CardTitle action={<ButtonLink to="/communities" variant="outline" size="sm">Find more</ButtonLink>}>Your groups</CardTitle>
         <ul className="divide-y divide-border">{user.memberships.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><Link to={`/communities/${m.area.id}`} className="font-semibold text-lg hover:text-accent">{m.area.name}</Link>
             <MembershipActions community={{ id: m.area.id, name: m.area.name, joinPolicy: 'APPROVAL_REQUIRED', myMembership: { status: m.status, type: m.type } }} /></li>
         ))}</ul>
-        {user.memberships.length === 0 && <p className="text-muted">You haven’t joined a community yet.</p>}
+        {user.memberships.length === 0 && <p className="text-muted">You haven’t joined a department or club yet.</p>}
       </Card>
       <Card>
-        <CardTitle>Nearby areas you like</CardTitle>
-        <p className="mb-5 text-sm text-muted">Items from these areas rank higher in your results. You don’t need to be a member.</p>
-        <AreaChecklist label="Preferred areas" options={options} value={preferred} onChange={setPreferred} />
-        <div className="mt-6 space-y-4"><FormError error={update.error} /><Button loading={update.isPending} onClick={() => update.mutate({ preferredAreaIds: preferred })}>Save areas</Button></div>
+        <CardTitle>Other departments you like</CardTitle>
+        <p className="mb-5 text-sm text-muted">Their items rank higher in your results. You don’t need to be a member.</p>
+        <AreaChecklist label="Departments and clubs" options={options} value={preferred} onChange={setPreferred} />
+        <div className="mt-6 space-y-4"><FormError error={update.error} /><Button loading={update.isPending} onClick={() => update.mutate({ preferredAreaIds: preferred })}>Save</Button></div>
       </Card>
     </div>
   );

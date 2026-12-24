@@ -22,7 +22,7 @@ export default function BorrowingsPage() {
       <PageHeader title="Borrowing and lending" action={
         <div role="group" aria-label="Your side" className="flex rounded-xl border border-border bg-surface p-1">
           {([['outgoing', 'Borrowing'], ['incoming', 'Lending']] as const).map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={side === value} onClick={() => { setParams(value === 'incoming' ? { side: 'lending' } : {}); setPage(0); }} className={`h-10 rounded-lg px-5 text-sm font-semibold transition ${side === value ? 'bg-gold text-navy' : 'text-muted hover:text-text'}`}>{label}</button>
+            <button key={value} type="button" aria-pressed={side === value} onClick={() => { setParams(value === 'incoming' ? { side: 'lending' } : {}); setPage(0); }} className={`h-10 rounded-lg px-5 text-sm font-semibold transition ${side === value ? 'bg-cta text-on-brand' : 'text-muted hover:text-text'}`}>{label}</button>
           ))}
         </div>} />
       <Tabs label="Which borrowings" value={group} onChange={(v) => { setGroup(v); setPage(0); }} items={[{ value: 'ACTIVE', label: 'Open' }, { value: 'PAST', label: 'History' }]} />

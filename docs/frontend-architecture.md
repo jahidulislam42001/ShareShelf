@@ -26,7 +26,7 @@ The token is kept for the browser tab, or longer when the person chooses “Reme
 
 ## The simulated backend
 
-`src/mocks` replaces the Axios adapter, so the rest of the app cannot tell the difference. `main.tsx` is the only application file that loads it, and only when `VITE_USE_MOCKS=true`. Data is stored in the browser under `shareshelf.mockdb.v1`.
+`src/mocks` replaces the Axios adapter, so the rest of the app cannot tell the difference. `main.tsx` is the only application file that loads it, and only when `VITE_USE_MOCKS=true`. Data is stored in the browser under `shareshelf.mockdb.v4`.
 
 ## Borrowing steps
 
@@ -34,10 +34,12 @@ The token is kept for the browser tab, or longer when the person chooses “Reme
 
 ## Styling
 
-Colours, fonts and illustration tones are CSS variables in `styles/index.css`, with a second set for the dark theme. Items without a photo get a drawing chosen by category. The only typeface is Inter. `shared/components/Scene.tsx` draws the street used in the hero, page headers, login and footer.
+Colours, fonts and illustration tones are CSS variables in `styles/index.css`, with a second set for the dark theme. Items without a photo get a drawing chosen by category. The only typeface is Quicksand. The orange itself (`brand`) is for large text, icons and lines, `accent` is the darker step for small text, and `cta` fills buttons. `shared/components/Scene.tsx` draws the campus used in the hero, page headers, login and footer.
+
+The university's name, email domain and ID format are in `shared/config/university.ts`. Checking student IDs is in `features/student`.
 
 Prices are formatted in `shared/lib/money.ts`. Everything about paying is in `features/payments`: checkout, the payment card on a borrowing, the balance page and withdrawals.
 
 ## Tests
 
-Tests render the whole application at a path with the simulated backend behind it, then act as a person would. They cover registration, login, route protection, roles, form checks, memberships, listings, search, borrowing from request to review, date conflicts, administration and API errors.
+Tests render the whole application at a path with the simulated backend behind it, then act as a person would. They cover registration, student ID checks, who can see an ID, login, route protection, roles, form checks, memberships, listings, search, borrowing from request to review, date conflicts, administration and API errors.

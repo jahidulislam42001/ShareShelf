@@ -17,12 +17,12 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell title="Reset your password" headline="Back to your shelf in a minute.">
       {send.isSuccess ? (
-        <div className="text-center"><p className="text-[15px] text-muted">If that address has an account, a reset link is on its way.</p><ButtonLink to="/login" className="mt-7 w-full">Back to log in</ButtonLink></div>
+        <div><p className="text-[15px] text-muted">If that address has an account, a reset link is on its way.</p><ButtonLink to="/login" className="mt-7 w-full">Back to log in</ButtonLink></div>
       ) : (
         <form onSubmit={handleSubmit(({ email }) => send.mutate(email))} noValidate className="space-y-5">
-          <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
+          <TextField label="University email" type="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
           <FormError error={send.error} />
-          <Button type="submit" loading={send.isPending} className="w-full">Send reset link</Button>
+          <Button type="submit" loading={send.isPending} size="lg" className="w-full">Send reset link</Button>
           <p className="text-center text-sm"><Link to="/login" className="font-medium text-accent hover:underline">Back to log in</Link></p>
         </form>
       )}

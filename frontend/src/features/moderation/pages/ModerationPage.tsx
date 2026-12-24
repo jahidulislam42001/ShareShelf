@@ -30,7 +30,7 @@ export default function ModerationPage() {
   const memberships = useMembershipRequests();
   return (
     <>
-      <PageHeader title="Moderation" description={user.role === 'ADMIN' ? 'You see every area.' : `You look after ${user.moderatedAreas.map((a) => a.name).join(', ')}.`} />
+      <PageHeader title="Moderation" description={user.role === 'ADMIN' ? 'You see every department and club.' : `You look after ${user.moderatedAreas.map((a) => a.name).join(', ')}.`} />
       <Tabs<Section> label="Moderation sections" value={section} onChange={(v) => navigate(v === 'reports' ? '/moderation' : `/moderation/${v}`)} items={[{ value: 'reports', label: 'Reports' }, { value: 'disputes', label: 'Disputes', count: disputes.data?.length }, { value: 'memberships', label: 'Membership requests', count: memberships.data?.length }]} />
       {section === 'reports' && <Reports />}
       {section === 'disputes' && <QueryView query={disputes}>{(rows) => rows.length ? <div className="space-y-4">{rows.map((b) => <Dispute key={b.id} borrowing={b} />)}</div> : <EmptyState icon={<Gavel />} title="No open disputes">Concerns raised on a borrowing appear here.</EmptyState>}</QueryView>}
@@ -62,7 +62,7 @@ function Reports() {
             {!closed(r) && <Button size="sm" variant="outline" className="mt-5" onClick={() => setReviewing(r)}>Review</Button>}
           </Card>
         );
-      })}</div><Pagination page={data} onChange={setPage} /></> : <EmptyState icon={<ShieldCheck />} title="Nothing to review">New reports from your areas appear here.</EmptyState>}</QueryView>
+      })}</div><Pagination page={data} onChange={setPage} /></> : <EmptyState icon={<ShieldCheck />} title="Nothing to review">New reports from your groups appear here.</EmptyState>}</QueryView>
       {reviewing && <ReviewReport report={reviewing} onClose={() => setReviewing(undefined)} />}
     </>
   );
@@ -111,5 +111,5 @@ function Memberships({ query }: { query: ReturnType<typeof useMembershipRequests
     <li key={r.id} className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-surface p-5"><Avatar name={r.user.fullName} url={r.user.avatarUrl} />
       <div className="min-w-52 flex-1"><p className="flex flex-wrap items-center gap-2"><Link to={`/users/${r.user.id}`} className="font-medium hover:text-accent">{r.user.fullName}</Link><Badge>{r.area.name}</Badge></p><p className="mt-1.5 text-sm text-muted">{r.message || 'No message.'}</p></div>
       <div className="flex gap-2"><Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, status: 'ACTIVE' })}>Approve</Button><Button size="sm" variant="ghost" disabled={decide.isPending} onClick={() => decide.mutate({ id: r.id, status: 'REJECTED' })}>Decline</Button></div></li>
-  ))}</ul> : <EmptyState icon={<UserPlus />} title="No requests waiting">People who ask to join a community that needs approval appear here.</EmptyState>}</QueryView>;
+  ))}</ul> : <EmptyState icon={<UserPlus />} title="No requests waiting">People who ask to join a club that needs approval appear here.</EmptyState>}</QueryView>;
 }

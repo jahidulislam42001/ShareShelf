@@ -2,19 +2,19 @@ import { rangesOverlap, today } from '@/shared/lib/dates';
 import { formatMoney, rentalTotal } from '@/shared/lib/money';
 import type {
   AdminUser, Area, AreaRef, BlockedPeriod, BorrowingDetail, BorrowingStatus, BorrowingSummary, Category, Community, CommunityDetail, CurrentUser, ItemDetail,
-  ItemSummary, Membership, MoneySummary, MyItem, NotificationType, Proximity, PublicProfile, Report, Review, Transaction, TransactionKind, UserRef,
+  ItemSummary, Membership, MoneySummary, MyItem, NotificationType, Proximity, PublicProfile, Report, Review, StudentIdentity, StudentIdReview, StudentRecord, Transaction, TransactionKind, UserRef,
 } from '@/shared/types/domain';
 import { db, newId, now, type AreaRow, type BorrowingRow, type CategoryRow, type ItemRow, type ReportRow, type ReviewRow, type UserRow } from './db';
 import { forbidden, notFound } from './server';
 
 export const findUser = (id: string) => { const row = db.users.find((u) => u.id === id); if (!row) throw notFound('This person'); return row; };
-export const findArea = (id: string) => { const row = db.areas.find((a) => a.id === id); if (!row) throw notFound('This area'); return row; };
+export const findArea = (id: string) => { const row = db.areas.find((a) => a.id === id); if (!row) throw notFound('This department or club'); return row; };
 export const findCategory = (id: string) => { const row = db.categories.find((c) => c.id === id); if (!row) throw notFound('This category'); return row; };
 
 export const areaRef = ({ id, name, type }: AreaRow): AreaRef => ({ id, name, type });
 export const userRef = (id: string): UserRef => { const { fullName, avatarUrl } = findUser(id); return { id, fullName, avatarUrl }; };
 
-/* ---------- Geography ---------- */
+/* ---------- University, departments and clubs ---------- */
 export function ancestors(id: string): AreaRow[] {
   const path: AreaRow[] = [];
   let parent = findArea(id).parentId;
@@ -25,7 +25,7 @@ export function descendantIds(id: string): string[] {
   return [id, ...db.areas.filter((a) => a.parentId === id).flatMap((a) => descendantIds(a.id))];
 }
 export const neighborIds = (id: string) => db.neighbors.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : []));
-const cityOf = (id: string) => [...ancestors(id), findArea(id)].find((a) => a.type === 'CITY')?.id;
+const universityOf = (id: string) => [...ancestors(id), findArea(id)].find((a) => a.type === 'UNIVERSITY')?.id;
 
 export const activeMemberships = (userId: string) => db.memberships.filter((m) => m.userId === userId && m.status === 'ACTIVE');
 export const primaryAreaId = (userId: string) => activeMemberships(userId).find((m) => m.type === 'PRIMARY')?.areaId;
@@ -34,7 +34,7 @@ export const toArea = (row: AreaRow): Area => ({
   ...areaRef(row), parentId: row.parentId, description: row.description, active: row.active, centroid: row.centroid, createdAt: row.createdAt,
   childCount: db.areas.filter((a) => a.parentId === row.id).length, path: ancestors(row.id).map(areaRef),
 });
-export const isCommunity = (row: AreaRow) => row.type === 'NEIGHBORHOOD' || row.type === 'RESIDENTIAL_AREA';
+export const isCommunity = (row: AreaRow) => row.type === 'DEPARTMENT' || row.type === 'CLUB';
 export function toCommunity(row: AreaRow, viewer: UserRow | null): Community {
   const mine = viewer && db.memberships.find((m) => m.userId === viewer.id && m.areaId === row.id);
   return {
@@ -52,10 +52,28 @@ export const toCommunityDetail = (row: AreaRow, viewer: UserRow | null): Communi
 /* ---------- People ---------- */
 export const isBlocked = (a: string, b: string) => db.blocks.some((x) => (x.blockerId === a && x.blockedId === b) || (x.blockerId === b && x.blockedId === a));
 const toMembership = (m: (typeof db.memberships)[number]): Membership => ({ id: m.id, area: areaRef(findArea(m.areaId)), type: m.type, status: m.status, joinedAt: m.joinedAt });
+/** Staff accounts have no student record. */
+export function studentIdentity(u: UserRow): StudentIdentity | null {
+  return u.student && { fullName: u.fullName, studentId: u.student.studentId, department: findArea(u.student.departmentId).name, academicYear: u.student.academicYear };
+}
+export function toStudentRecord(u: UserRow): StudentRecord | null {
+  const identity = studentIdentity(u);
+  return identity && u.student && { ...identity, status: u.student.status, rejectionReason: u.student.rejectionReason, verifiedAt: u.student.verifiedAt };
+}
+export function toStudentIdReview(u: UserRow): StudentIdReview {
+  const identity = studentIdentity(u);
+  if (!identity || !u.student) throw notFound('This student ID');
+  return { ...identity, user: userRef(u.id), email: u.email, photoUrl: u.student.photoUrl, submittedAt: u.student.submittedAt ?? u.createdAt };
+}
+/** Listing and borrowing are for students whose email and ID were both checked. */
+export function requireVerifiedStudent(u: UserRow, action: string): void {
+  if (!u.emailVerified) throw forbidden(`Confirm your email address before you ${action}.`);
+  if (u.student?.status !== 'VERIFIED') throw forbidden(u.student?.status === 'PENDING' ? `Your student ID is still being checked. You can ${action} once it’s verified.` : `Verify your student ID before you ${action}.`);
+}
 export function toCurrentUser(u: UserRow): CurrentUser {
   const primary = primaryAreaId(u.id);
   return {
-    ...userRef(u.id), email: u.email, emailVerified: u.emailVerified, role: u.role, status: u.status, bio: u.bio, phone: u.phone,
+    ...userRef(u.id), email: u.email, emailVerified: u.emailVerified, role: u.role, status: u.status, bio: u.bio, phone: u.phone, student: toStudentRecord(u),
     primaryArea: primary ? areaRef(findArea(primary)) : null, memberships: db.memberships.filter((m) => m.userId === u.id).map(toMembership),
     preferredAreaIds: u.preferredAreaIds, moderatedAreas: u.moderatedAreaIds.map((id) => areaRef(findArea(id))), createdAt: u.createdAt,
   };
@@ -68,7 +86,7 @@ export function toPublicProfile(u: UserRow, viewer: UserRow | null): PublicProfi
   const primary = primaryAreaId(u.id);
   const returned = db.borrowings.filter((b) => b.status === 'RETURNED');
   return {
-    ...userRef(u.id), bio: u.bio, emailVerified: u.emailVerified, primaryArea: primary ? areaRef(findArea(primary)) : null,
+    ...userRef(u.id), bio: u.bio, studentVerified: u.student?.status === 'VERIFIED', department: studentIdentity(u)?.department ?? null, academicYear: u.student?.academicYear ?? null, primaryArea: primary ? areaRef(findArea(primary)) : null,
     communities: activeMemberships(u.id).map((m) => areaRef(findArea(m.areaId))), averageRating: averageRating(u.id), reviewCount: db.reviews.filter((r) => r.subjectId === u.id).length,
     completedLendings: returned.filter((b) => b.ownerId === u.id).length, completedBorrowings: returned.filter((b) => b.borrowerId === u.id).length,
     createdAt: u.createdAt, blockedByMe: !!viewer && db.blocks.some((b) => b.blockerId === viewer.id && b.blockedId === u.id),
@@ -76,21 +94,21 @@ export function toPublicProfile(u: UserRow, viewer: UserRow | null): PublicProfi
 }
 export function toAdminUser(u: UserRow): AdminUser {
   const { email, role, status, primaryArea, moderatedAreas, createdAt } = toCurrentUser(u);
-  return { ...userRef(u.id), email, role, status, primaryArea, moderatedAreas, createdAt };
+  return { ...userRef(u.id), email, role, status, studentIdStatus: u.student?.status ?? null, primaryArea, moderatedAreas, createdAt };
 }
 
 /* ---------- Items ---------- */
-/** Area-based visibility. Visitors only see listings shared with the whole city. */
+/** Visitors only see listings shared with the whole university. */
 export function canView(item: ItemRow, viewer: UserRow | null): boolean {
   if (viewer && (viewer.id === item.ownerId || viewer.role === 'ADMIN')) return true;
   if (item.status !== 'AVAILABLE') return false;
   if (viewer && isBlocked(viewer.id, item.ownerId)) return false;
-  if (item.visibility === 'CITY' && !viewer) return true;
+  if (item.visibility === 'UNIVERSITY' && !viewer) return true;
   if (!viewer) return false;
   const mine = activeMemberships(viewer.id).map((m) => m.areaId);
   if (mine.includes(item.areaId)) return true;
-  if (item.visibility === 'NEIGHBORHOOD') return false;
-  if (item.visibility === 'CITY') return mine.some((id) => cityOf(id) === cityOf(item.areaId));
+  if (item.visibility === 'GROUP') return false;
+  if (item.visibility === 'UNIVERSITY') return [...mine, viewer.student?.departmentId].some((id) => id && universityOf(id) === universityOf(item.areaId));
   return mine.some((id) => item.visibleAreaIds.includes(id));
 }
 export function findItem(id: string, viewer: UserRow | null): ItemRow {
@@ -180,9 +198,12 @@ export function toBorrowingSummary(b: BorrowingRow): BorrowingSummary {
     overdue: b.status === 'BORROWED' && b.returnDate < today(), pricePerDay: b.pricePerDay, totalPrice: totalOf(b), payment: b.payment, createdAt: b.createdAt,
   };
 }
+/** The owner can see who has their item while the loan runs. Staff see it only to settle a dispute, and the borrower never needs it. */
+const canSeeIdentity = (b: BorrowingRow, viewer: UserRow) => HOLDS.includes(b.status) && (viewer.id === b.ownerId || (b.status === 'DISPUTED' && viewer.id !== b.borrowerId));
 export const toBorrowingDetail = (b: BorrowingRow, viewer: UserRow): BorrowingDetail => ({
   ...toBorrowingSummary(b), message: b.message, rejectionReason: b.rejectionReason, disputeReason: b.disputeReason, handover: b.handover,
   events: b.events.map(({ actorId, ...e }) => ({ ...e, actor: userRef(actorId) })), reviewedByMe: db.reviews.some((r) => r.borrowingId === b.id && r.authorId === viewer.id),
+  borrowerIdentity: canSeeIdentity(b, viewer) ? studentIdentity(findUser(b.borrowerId)) : null,
 });
 
 /* ---------- Trust ---------- */

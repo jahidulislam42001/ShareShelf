@@ -21,9 +21,9 @@ export function HandoverDialog({ borrowing, onClose }: { borrowing: BorrowingDet
   return (
     <Modal title="Plan the handover" onClose={onClose}>
       <form noValidate className="space-y-5" onSubmit={handleSubmit((v) => propose.mutate({ ...v, scheduledAt: new Date(v.scheduledAt).toISOString() }))}>
-        <p className="flex gap-3 rounded-xl bg-surface-2 p-4 text-sm"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-accent" />Meet somewhere public. Please don’t enter a home address.</p>
-        <SelectField label="Kind of place" placeholder="Choose a public place" options={optionsOf(placeTypeLabels)} error={errors.placeType?.message} {...register('placeType')} />
-        <TextField label="Meeting point" placeholder="Community library, front desk" error={errors.placeLabel?.message} {...register('placeLabel')} />
+        <p className="flex gap-3 rounded-xl bg-surface-2 p-4 text-sm"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-accent" />Meet on campus. Please don’t enter a home address.</p>
+        <SelectField label="Kind of place" placeholder="Choose a place on campus" options={optionsOf(placeTypeLabels)} error={errors.placeType?.message} {...register('placeType')} />
+        <TextField label="Meeting point" placeholder="Library, front desk" error={errors.placeLabel?.message} {...register('placeLabel')} />
         <TextField label="Date and time" type="datetime-local" error={errors.scheduledAt?.message} {...register('scheduledAt')} />
         <TextAreaField label="Note" optional rows={2} error={errors.note?.message} {...register('note')} />
         <FormError error={propose.error} />

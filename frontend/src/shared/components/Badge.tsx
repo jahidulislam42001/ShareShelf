@@ -3,10 +3,10 @@ import { borrowingStatusLabels, listingStatusLabels, membershipStatusLabels, rep
 import type { BorrowingStatus, BorrowingSummary, ListingStatus, MembershipStatus, ReportStatus } from '@/shared/types/domain';
 import { cn } from '@/shared/utils/cn';
 
-export type Tone = 'neutral' | 'gold' | 'success' | 'danger' | 'info';
+export type Tone = 'neutral' | 'brand' | 'success' | 'danger' | 'info';
 const tones: Record<Tone, string> = {
   neutral: 'bg-surface-2 text-muted',
-  gold: 'bg-gold/10 text-accent',
+  brand: 'bg-brand/10 text-accent',
   success: 'bg-success/10 text-success',
   danger: 'bg-danger/10 text-danger',
   info: 'bg-info/10 text-info',
@@ -16,17 +16,17 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
 }
 
 const borrowingTones: Record<BorrowingStatus, Tone> = {
-  PENDING: 'gold', APPROVED: 'info', REJECTED: 'neutral', CANCELLED: 'neutral', HANDOVER_PENDING: 'info',
-  BORROWED: 'success', RETURN_REQUESTED: 'gold', RETURNED: 'neutral', DISPUTED: 'danger',
+  PENDING: 'brand', APPROVED: 'info', REJECTED: 'neutral', CANCELLED: 'neutral', HANDOVER_PENDING: 'info',
+  BORROWED: 'success', RETURN_REQUESTED: 'brand', RETURNED: 'neutral', DISPUTED: 'danger',
 };
 export function BorrowingBadge({ borrowing: { status, overdue, payment } }: { borrowing: Pick<BorrowingSummary, 'status' | 'overdue' | 'payment'> }) {
   if (overdue) return <Badge tone="danger">Overdue</Badge>;
-  if (status === 'APPROVED') return payment ? <Badge tone="success">Paid</Badge> : <Badge tone="gold">Waiting for payment</Badge>;
+  if (status === 'APPROVED') return payment ? <Badge tone="success">Paid</Badge> : <Badge tone="brand">Waiting for payment</Badge>;
   return <Badge tone={borrowingTones[status]}>{borrowingStatusLabels[status]}</Badge>;
 }
-const listingTones: Record<ListingStatus, Tone> = { DRAFT: 'neutral', AVAILABLE: 'success', PAUSED: 'gold', ARCHIVED: 'neutral' };
+const listingTones: Record<ListingStatus, Tone> = { DRAFT: 'neutral', AVAILABLE: 'success', PAUSED: 'brand', ARCHIVED: 'neutral' };
 export const ListingBadge = ({ status }: { status: ListingStatus }) => <Badge tone={listingTones[status]}>{listingStatusLabels[status]}</Badge>;
-const reportTones: Record<ReportStatus, Tone> = { PENDING: 'gold', UNDER_REVIEW: 'info', RESOLVED: 'success', DISMISSED: 'neutral', ESCALATED: 'danger' };
+const reportTones: Record<ReportStatus, Tone> = { PENDING: 'brand', UNDER_REVIEW: 'info', RESOLVED: 'success', DISMISSED: 'neutral', ESCALATED: 'danger' };
 export const ReportBadge = ({ status }: { status: ReportStatus }) => <Badge tone={reportTones[status]}>{reportStatusLabels[status]}</Badge>;
-const membershipTones: Record<MembershipStatus, Tone> = { PENDING: 'gold', ACTIVE: 'success', REJECTED: 'neutral', SUSPENDED: 'danger' };
+const membershipTones: Record<MembershipStatus, Tone> = { PENDING: 'brand', ACTIVE: 'success', REJECTED: 'neutral', SUSPENDED: 'danger' };
 export const MembershipBadge = ({ status }: { status: MembershipStatus }) => <Badge tone={membershipTones[status]}>{membershipStatusLabels[status]}</Badge>;

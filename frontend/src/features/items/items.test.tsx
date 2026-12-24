@@ -24,13 +24,13 @@ describe('item listing', () => {
     await user.selectOptions(screen.getByLabelText('Condition'), 'Good');
     await user.type(screen.getByLabelText('Price per day, in taka'), '40');
     expect(screen.getByText('A 3-day loan earns you ৳120.')).toBeVisible();
-    await user.selectOptions(screen.getByLabelText('Visible to'), 'NEARBY_AREAS');
+    await user.selectOptions(screen.getByLabelText('Visible to'), 'SELECTED_GROUPS');
     await user.click(screen.getByRole('button', { name: 'Publish listing' }));
-    expect(await screen.findByText('Choose at least one area.')).toBeVisible();
-    await user.click(await screen.findByLabelText('Sector 10'));
+    expect(await screen.findByText('Choose at least one department or club.')).toBeVisible();
+    await user.click(await screen.findByLabelText('Electrical & Electronic Engineering'));
     await user.click(screen.getByRole('button', { name: 'Publish listing' }));
     expect(await screen.findByRole('heading', { name: 'Desk lamp' })).toBeVisible();
-    expect(db.items.find((i) => i.title === 'Desk lamp')).toMatchObject({ status: 'AVAILABLE', visibility: 'NEARBY_AREAS', pricePerDay: 40, purchasePrice: null });
+    expect(db.items.find((i) => i.title === 'Desk lamp')).toMatchObject({ status: 'AVAILABLE', visibility: 'SELECTED_GROUPS', pricePerDay: 40, purchasePrice: null });
   });
 
   it('refuses files that are not photos', async () => {
@@ -48,7 +48,7 @@ describe('item listing', () => {
   });
 
   it('hides an item from people outside its audience', async () => {
-    renderApp(`/items/${itemId(11)}`); // Shared with Sector 7 only.
+    renderApp(`/items/${itemId(11)}`); // Shared with one department only.
     expect(await screen.findByRole('alert')).toHaveTextContent('isn’t visible to you');
   });
 });

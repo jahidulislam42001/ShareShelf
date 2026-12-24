@@ -16,7 +16,7 @@ export function LoadingBlock({ rows = 3, className = 'h-24' }: { rows?: number; 
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-14 text-center">
-      {icon && <div className="mb-4 grid size-12 place-items-center rounded-xl bg-navy text-gold">{icon}</div>}
+      {icon && <div className="mb-4 grid size-12 place-items-center rounded-xl bg-brand/10 text-accent">{icon}</div>}
       <h2 className="text-2xl">{title}</h2>
       {children && <p className="mt-2 max-w-md text-[15px] text-muted">{children}</p>}
       {action && <div className="mt-6">{action}</div>}

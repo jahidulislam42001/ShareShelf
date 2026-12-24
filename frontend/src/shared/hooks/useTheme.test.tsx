@@ -3,21 +3,32 @@ import { afterEach, expect, it } from 'vitest';
 import { useTheme } from './useTheme';
 
 const root = document.documentElement;
-afterEach(() => { root.classList.remove('dark'); localStorage.removeItem('shareshelf.theme'); });
+const KEY = 'shareshelf.theme';
+afterEach(() => { root.classList.remove('dark'); localStorage.removeItem(KEY); });
 
 it('switches the page between light and dark and remembers the choice', () => {
   const { result } = renderHook(() => useTheme());
-  act(() => result.current.toggle());
-  expect(result.current.dark).toBe(true);
+  act(() => result.current.choose('dark'));
+  expect(result.current.choice).toBe('dark');
   expect(root).toHaveClass('dark');
-  expect(localStorage.getItem('shareshelf.theme')).toBe('dark');
-  act(() => result.current.toggle());
+  expect(localStorage.getItem(KEY)).toBe('dark');
+  act(() => result.current.choose('light'));
   expect(root).not.toHaveClass('dark');
-  expect(localStorage.getItem('shareshelf.theme')).toBe('light');
+  expect(localStorage.getItem(KEY)).toBe('light');
+});
+
+it('goes back to following the device', () => {
+  const { result } = renderHook(() => useTheme());
+  act(() => result.current.choose('dark'));
+  act(() => result.current.choose('system'));
+  expect(result.current.choice).toBe('system');
+  expect(localStorage.getItem(KEY)).toBeNull();
 });
 
 it('follows a choice made in another tab', () => {
   const { result } = renderHook(() => useTheme());
-  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: 'shareshelf.theme', newValue: 'dark' })); });
-  expect(result.current.dark).toBe(true);
+  localStorage.setItem(KEY, 'dark');
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: KEY, newValue: 'dark' })); });
+  expect(result.current.choice).toBe('dark');
+  expect(root).toHaveClass('dark');
 });

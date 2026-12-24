@@ -3,23 +3,28 @@
 The frontend gives early feedback on these rules. The server has to enforce all of them.
 
 ## Privacy
-- People share an area, never an address. The interface asks for no home address or live location.
+- People share a department or club, never an address. The interface asks for no home address or live location.
 - Email and phone are never part of a public profile. Only administrators see an email.
-- Handover places are public places. Only the two people involved see the plan.
+- A public profile says whether the student is verified, with the department and year. It never shows the ID number.
+- The owner sees the borrower's name, student ID, department and year from approval until the loan ends. Moderators see them only during a dispute. The borrower agrees to this when signing up.
+- Only administrators see the photo of an ID card. It is kept in private storage and deleted once they decide.
+- Handover places are places on campus. Only the two people involved see the plan.
 - Verification and reset tokens are sent by email and never returned by the API.
 
 ## Accounts
-- Members confirm that they are at least 18.
-- An unconfirmed email can’t list items or send borrowing requests.
+- Students sign up with a university email, a student ID number that nobody else uses, a department and a year. They confirm that they are current students and at least 18.
+- A student sends a photo of their ID card. An administrator compares it with the account and verifies it, or declines it with a reason. After a decline the student can send a new photo.
+- The name can't be changed while the ID is being checked or once it is verified.
+- Someone without a confirmed email and a verified student ID can’t list items or send borrowing requests.
 - A suspended account loses its session at once.
 
-## Communities
-- A community is a residential area or neighbourhood. Joining is open, or approved by a moderator.
-- A member has one primary community and any number of additional ones.
+## Departments and clubs
+- A group is a department or a club of the university. In the API they are called communities. Joining is open, or approved by a moderator.
+- A member has one main group, at first their department, and any number of additional ones.
 
 ## Listings
-- Visibility is one of: own community, chosen nearby areas, entire city, chosen communities.
-- Visitors see only items shared with the entire city.
+- Visibility is one of: one group, chosen groups, everyone at the university.
+- Visitors see only items shared with the whole university.
 - Up to 6 photos, JPEG, PNG or WebP, 5 MB each.
 
 ## Prices
@@ -60,5 +65,5 @@ The frontend gives early feedback on these rules. The server has to enforce all 
 - Each person can review the other once, after the return.
 
 ## Moderation
-- Moderators act only in their assigned areas. Administrators act everywhere.
+- Moderators act only in their assigned departments and clubs. Administrators act everywhere.
 - Every decision on a report needs a note and stays in its history.

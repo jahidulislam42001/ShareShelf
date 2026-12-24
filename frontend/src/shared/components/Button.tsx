@@ -3,20 +3,20 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import { cn } from '@/shared/utils/cn';
 
-type Variant = 'primary' | 'outline' | 'ghost' | 'danger' | 'glass' | 'navy';
+type Variant = 'primary' | 'outline' | 'ghost' | 'danger' | 'glass' | 'ink';
 type Size = 'sm' | 'md' | 'lg';
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-all duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50';
 const variants: Record<Variant, string> = {
-  primary: 'bg-gold text-navy shadow-sm hover:bg-gold-soft hover:shadow-[0_10px_30px_-8px_rgba(245,158,11,0.45)]',
-  outline: 'border border-border bg-surface text-text hover:border-gold',
+  primary: 'bg-cta font-bold text-on-brand shadow-[0_1px_2px_rgba(28,25,23,0.12)] hover:brightness-92',
+  outline: 'border border-border bg-surface text-text hover:border-brand',
   ghost: 'text-muted hover:bg-surface-2 hover:text-text',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',
-  glass: 'border border-on-panel/15 bg-panel-card text-on-panel backdrop-blur-sm hover:border-gold',
-  navy: 'bg-navy text-white hover:bg-navy-2 dark:bg-surface-2',
+  glass: 'border border-border bg-surface/75 text-text backdrop-blur-sm hover:border-brand',
+  ink: 'bg-ink text-white hover:bg-ink-2 dark:bg-surface-2',
 };
-const sizes: Record<Size, string> = { sm: 'h-9 px-4 text-[13px]', md: 'h-11 px-5 text-sm', lg: 'h-14 px-7 text-base' };
+const sizes: Record<Size, string> = { sm: 'h-9 px-4 text-[13px]', md: 'h-11 px-5 text-sm', lg: 'h-13 px-6 text-base sm:px-7' };
 
 export const buttonClass = (variant: Variant = 'primary', size: Size = 'md', className?: string) =>
   cn(base, variants[variant], sizes[size], className);

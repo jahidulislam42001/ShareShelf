@@ -2,12 +2,12 @@ import type { ItemCondition, ItemVisibility, ListingStatus } from '@/shared/type
 import { today } from '@/shared/lib/dates';
 import { MAX_PRICE_PER_DAY } from '@/shared/lib/money';
 import { db, newId, now, type ItemRow, type UserRow } from '../db';
-import { activeMemberships, blockedPeriods, canView, descendantIds, findCategory, findItem, hasConflict, HOLDS, notify, primaryAreaId, proximityOf, toCategory, toItemDetail, toItemSummary, toMyItem } from '../mappers';
+import { activeMemberships, blockedPeriods, canView, descendantIds, findCategory, findItem, hasConflict, HOLDS, notify, primaryAreaId, proximityOf, requireVerifiedStudent, toCategory, toItemDetail, toItemSummary, toMyItem } from '../mappers';
 import { conflict, forbidden, invalid, notFound, paginate, route, type Context } from '../server';
 import { oneOf, storeImages, stringList, text } from './util';
 
 const CONDITIONS: ItemCondition[] = ['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'];
-const VISIBILITIES: ItemVisibility[] = ['NEIGHBORHOOD', 'NEARBY_AREAS', 'CITY', 'SELECTED_COMMUNITIES'];
+const VISIBILITIES: ItemVisibility[] = ['GROUP', 'SELECTED_GROUPS', 'UNIVERSITY'];
 const rank = { PRIMARY: 0, NEARBY: 1, OTHER: 2 };
 
 function owned(id: string | undefined, user: UserRow): ItemRow {
@@ -58,11 +58,11 @@ route('GET', '/items/:id', ({ params, viewer }) => toItemDetail(findItem(params.
 
 /** Reads only the fields an owner may set, so owner id and counters can never be mass-assigned. */
 function readItem(body: Context['body'], user: UserRow) {
-  const areaId = text(body, 'areaId', { label: 'Community' });
-  if (!activeMemberships(user.id).some((m) => m.areaId === areaId)) throw invalid('areaId', 'Choose a community you belong to.');
+  const areaId = text(body, 'areaId', { label: 'Department or club' });
+  if (!activeMemberships(user.id).some((m) => m.areaId === areaId)) throw invalid('areaId', 'Choose a department or club you belong to.');
   const visibility = oneOf(body, 'visibility', VISIBILITIES);
-  const visibleAreaIds = visibility === 'NEARBY_AREAS' || visibility === 'SELECTED_COMMUNITIES' ? stringList(body.visibleAreaIds) : [];
-  if (visibility === 'SELECTED_COMMUNITIES' || visibility === 'NEARBY_AREAS') if (!visibleAreaIds.length) throw invalid('visibleAreaIds', 'Choose at least one area.');
+  const visibleAreaIds = visibility === 'SELECTED_GROUPS' ? stringList(body.visibleAreaIds) : [];
+  if (visibility === 'SELECTED_GROUPS' && !visibleAreaIds.length) throw invalid('visibleAreaIds', 'Choose at least one department or club.');
   const maxBorrowDays = Number(body.maxBorrowDays);
   if (!Number.isInteger(maxBorrowDays) || maxBorrowDays < 1 || maxBorrowDays > 90) throw invalid('maxBorrowDays', 'Choose between 1 and 90 days.');
   const pricePerDay = Number(body.pricePerDay);
@@ -75,8 +75,8 @@ function readItem(body: Context['body'], user: UserRow) {
   };
 }
 route('POST', '/items', ({ user, body }) => {
-  if (!user.emailVerified) throw forbidden('Confirm your email address before you list an item.');
-  if (!primaryAreaId(user.id)) throw forbidden('Your community membership is still waiting for approval.');
+  requireVerifiedStudent(user, 'list an item');
+  if (!primaryAreaId(user.id)) throw forbidden('Your membership is still waiting for approval.');
   const row: ItemRow = { id: newId(), ownerId: user.id, images: [], createdAt: now(), status: body.status === 'DRAFT' ? 'DRAFT' : 'AVAILABLE', ...readItem(body, user) };
   db.items.push(row);
   return toItemDetail(row, user);

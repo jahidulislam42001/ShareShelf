@@ -27,8 +27,8 @@ export default function NotificationsPage() {
       <Tabs label="Which notifications" value={view} onChange={(v) => { setView(v); setPage(0); }} items={[{ value: 'all', label: 'All' }, { value: 'unread', label: 'Unread', count: unread }]} />
       <QueryView query={useNotifications(view === 'unread', page)}>
         {(data) => data.content.length ? <><ul className="space-y-2">{data.content.map((n) => (
-          <li key={n.id}><button type="button" onClick={() => open(n)} className={cn('flex w-full gap-4 rounded-2xl border p-5 text-left transition hover:border-gold/60', n.read ? 'border-border' : 'border-gold/40 bg-surface')}>
-            <span className={cn('mt-2 size-2.5 shrink-0 rounded-full', n.read ? 'bg-border' : 'bg-gold')}><span className="sr-only">{n.read ? 'Read' : 'Unread'}</span></span>
+          <li key={n.id}><button type="button" onClick={() => open(n)} className={cn('flex w-full gap-4 rounded-2xl border p-5 text-left transition hover:border-brand/60', n.read ? 'border-border' : 'border-brand/40 bg-surface')}>
+            <span className={cn('mt-2 size-2.5 shrink-0 rounded-full', n.read ? 'bg-border' : 'bg-brand')}><span className="sr-only">{n.read ? 'Read' : 'Unread'}</span></span>
             <span className="flex-1"><span className={cn('block', !n.read && 'font-medium')}>{n.title}</span><span className="mt-1 block text-sm text-muted">{n.body}</span></span>
             <span className="shrink-0 text-[13px] text-muted">{timeAgo(n.createdAt)}</span>
           </button></li>

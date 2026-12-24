@@ -3,8 +3,9 @@ import type { Instant, LocalDate, UUID } from './api';
 export type Role = 'MEMBER' | 'MODERATOR' | 'ADMIN';
 export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DEACTIVATED';
 
-/* ---------- Areas and communities ---------- */
-export type AreaType = 'COUNTRY' | 'DIVISION' | 'CITY' | 'RESIDENTIAL_AREA' | 'NEIGHBORHOOD';
+/* ---------- Universities, departments and clubs ---------- */
+/** An area is a university or a group inside it. The API keeps the general name, so other kinds can be added. */
+export type AreaType = 'UNIVERSITY' | 'DEPARTMENT' | 'CLUB';
 export type MembershipStatus = 'PENDING' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
 export type MembershipType = 'PRIMARY' | 'ADDITIONAL';
 export type JoinPolicy = 'OPEN' | 'APPROVAL_REQUIRED';
@@ -19,7 +20,7 @@ export interface Area extends AreaRef {
   parentId: UUID | null;
   description: string;
   active: boolean;
-  /** Approximate centre of the whole area. Never a person's location. */
+  /** Approximate centre of the campus. Never a person's location. */
   centroid: { latitude: number; longitude: number } | null;
   childCount: number;
   /** Ancestors from the root down to the direct parent. */
@@ -38,7 +39,7 @@ export interface MembershipSummary {
   type: MembershipType;
 }
 
-/** A joinable area (residential area or neighbourhood) seen as a community. */
+/** A department or club that students can join. */
 export interface Community extends AreaRef {
   description: string;
   path: AreaRef[];
@@ -71,6 +72,30 @@ export interface MembershipRequest {
   requestedAt: Instant;
 }
 
+/* ---------- Students ---------- */
+/** MISSING until the student sends a photo of their ID card, then an administrator checks it. */
+export type StudentIdStatus = 'MISSING' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+/** What identifies a student. Shown to the student, to administrators, and to an owner during an approved loan. */
+export interface StudentIdentity {
+  fullName: string;
+  studentId: string;
+  department: string;
+  academicYear: string;
+}
+export interface StudentRecord extends StudentIdentity {
+  status: StudentIdStatus;
+  /** Why the last photo was not accepted. */
+  rejectionReason: string | null;
+  verifiedAt: Instant | null;
+}
+export interface StudentIdReview extends StudentIdentity {
+  user: UserRef;
+  email: string;
+  /** Deleted as soon as the review is decided. */
+  photoUrl: string | null;
+  submittedAt: Instant;
+}
+
 /* ---------- Users ---------- */
 export interface CurrentUser extends UserRef {
   email: string;
@@ -79,6 +104,8 @@ export interface CurrentUser extends UserRef {
   status: AccountStatus;
   bio: string;
   phone: string | null;
+  /** Null for staff accounts that are not students. */
+  student: StudentRecord | null;
   primaryArea: AreaRef | null;
   memberships: Membership[];
   preferredAreaIds: UUID[];
@@ -99,12 +126,15 @@ export interface MoneySummary {
   saved: number;
 }
 
-/** What other people can see. Has no email, phone or address by design. */
+/** What other people can see. Has no email, phone, address or student ID number by design. */
 export interface PublicProfile extends UserRef {
   bio: string;
   primaryArea: AreaRef | null;
   communities: AreaRef[];
-  emailVerified: boolean;
+  /** True once an administrator checked the student ID. */
+  studentVerified: boolean;
+  department: string | null;
+  academicYear: string | null;
   averageRating: number | null;
   reviewCount: number;
   completedLendings: number;
@@ -116,7 +146,7 @@ export interface PublicProfile extends UserRef {
 /* ---------- Items ---------- */
 export type ItemCondition = 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR';
 export type ListingStatus = 'DRAFT' | 'AVAILABLE' | 'PAUSED' | 'ARCHIVED';
-export type ItemVisibility = 'NEIGHBORHOOD' | 'NEARBY_AREAS' | 'CITY' | 'SELECTED_COMMUNITIES';
+export type ItemVisibility = 'GROUP' | 'SELECTED_GROUPS' | 'UNIVERSITY';
 export type Proximity = 'PRIMARY' | 'NEARBY' | 'OTHER';
 
 export interface Category {
@@ -193,7 +223,7 @@ export type BorrowingStatus =
   | 'RETURNED'
   | 'DISPUTED';
 
-export type PlaceType = 'COMMUNITY_GATE' | 'LIBRARY' | 'CAFE' | 'CAMPUS' | 'TRANSIT_STATION' | 'MARKET' | 'PARK';
+export type PlaceType = 'CAMPUS_GATE' | 'LIBRARY' | 'CANTEEN' | 'COFFEE_SHOP' | 'LOBBY' | 'PLAYGROUND';
 
 export interface Handover {
   placeType: PlaceType;
@@ -261,6 +291,8 @@ export interface BorrowingDetail extends BorrowingSummary {
   handover: Handover | null;
   events: BorrowingEvent[];
   reviewedByMe: boolean;
+  /** The borrower's checked student ID. Only the owner gets it, from approval until the loan ends, and staff during a dispute. */
+  borrowerIdentity: StudentIdentity | null;
 }
 
 export type ConditionStage = 'HANDOVER' | 'RETURN';
@@ -337,6 +369,7 @@ export type NotificationType =
   | 'DISPUTE'
   | 'REVIEW_RECEIVED'
   | 'MEMBERSHIP'
+  | 'STUDENT_ID'
   | 'MODERATION'
   | 'ITEM_AVAILABLE';
 
@@ -356,6 +389,7 @@ export interface AdminUser extends UserRef {
   email: string;
   role: Role;
   status: AccountStatus;
+  studentIdStatus: StudentIdStatus | null;
   primaryArea: AreaRef | null;
   moderatedAreas: AreaRef[];
   createdAt: Instant;

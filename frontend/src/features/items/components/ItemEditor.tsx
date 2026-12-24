@@ -34,7 +34,7 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
     resolver: zodResolver(itemSchema),
     defaultValues: {
       title: item?.title ?? '', description: item?.description ?? '', instructions: item?.instructions ?? '', categoryId: item?.category.id ?? '', condition: item?.condition,
-      areaId: item?.area.id ?? user.primaryArea?.id ?? '', visibility: item?.visibility ?? 'CITY', visibleAreaIds: item?.visibleAreas.map((a) => a.id) ?? [], maxBorrowDays: item?.maxBorrowDays ?? 7, pricePerDay: item?.pricePerDay, purchasePrice: item?.purchasePrice ?? null,
+      areaId: item?.area.id ?? user.primaryArea?.id ?? '', visibility: item?.visibility ?? 'UNIVERSITY', visibleAreaIds: item?.visibleAreas.map((a) => a.id) ?? [], maxBorrowDays: item?.maxBorrowDays ?? 7, pricePerDay: item?.pricePerDay, purchasePrice: item?.purchasePrice ?? null,
     },
   });
   const save = useSaveItem((saved, photosFailed) => {
@@ -46,11 +46,8 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
     onError: (e) => applyFieldErrors(e, setError, ['title', 'description', 'categoryId', 'condition', 'areaId', 'visibleAreaIds', 'maxBorrowDays', 'pricePerDay', 'purchasePrice']),
   }));
   const visibility = watch('visibility');
-  const areaId = watch('areaId');
   const pricePerDay = watch('pricePerDay');
-  const own = areas.data?.find((a) => a.id === areaId);
-  // Nearby areas are those that share a parent with the item's community.
-  const nearby = (areas.data ?? []).filter((a) => own && a.parentId === own.parentId && a.type === own.type);
+  const groups = (areas.data ?? []).filter((a) => a.type !== 'UNIVERSITY');
   const editingLive = item && item.status !== 'DRAFT';
   const existing = item?.images ?? [];
   return (
@@ -66,7 +63,7 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
           </div>
           {existing.length > 0 && <div><p className="mb-1.5 text-sm font-medium">Current photos</p><div className="flex flex-wrap gap-3">{existing.map((image, i) => (
             <div key={image.id} className="relative"><img src={image.url} alt={`Listing photo ${i + 1}`} className="size-24 rounded-xl border border-border object-cover" />
-              <button type="button" aria-label={`Delete photo ${i + 1}`} disabled={removeImage.isPending} onClick={() => removeImage.mutate(image.id)} className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-navy text-white"><X size={14} /></button></div>
+              <button type="button" aria-label={`Delete photo ${i + 1}`} disabled={removeImage.isPending} onClick={() => removeImage.mutate(image.id)} className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-ink text-white"><X size={14} /></button></div>
           ))}</div></div>}
           <PhotoPicker label={existing.length ? 'Add photos' : 'Photos'} files={photos} onChange={setPhotos} max={MAX_PHOTOS - existing.length} />
         </div>
@@ -75,11 +72,11 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
         <CardTitle>Who can see it</CardTitle>
         <div className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
-            <SelectField label="Community" placeholder="Choose a community" options={mine.map((a) => ({ value: a.id, label: a.name }))} error={errors.areaId?.message} {...register('areaId', { onChange: () => setValue('visibleAreaIds', []) })} />
+            <SelectField label="Listed under" placeholder="Choose a department or club" options={mine.map((a) => ({ value: a.id, label: a.name }))} error={errors.areaId?.message} {...register('areaId', { onChange: () => setValue('visibleAreaIds', []) })} />
             <SelectField label="Visible to" options={optionsOf(visibilityLabels)} {...register('visibility', { onChange: () => setValue('visibleAreaIds', []) })} />
           </div>
-          {(visibility === 'NEARBY_AREAS' || visibility === 'SELECTED_COMMUNITIES') && <Controller control={control} name="visibleAreaIds" render={({ field }) => (
-            <AreaChecklist label={visibility === 'NEARBY_AREAS' ? 'Which nearby areas?' : 'Which communities?'} options={visibility === 'NEARBY_AREAS' ? nearby : mine} value={field.value} onChange={field.onChange} error={errors.visibleAreaIds?.message} />
+          {visibility === 'SELECTED_GROUPS' && <Controller control={control} name="visibleAreaIds" render={({ field }) => (
+            <AreaChecklist label="Which departments and clubs?" options={groups} value={field.value} onChange={field.onChange} error={errors.visibleAreaIds?.message} />
           )} />}
         </div>
       </Card>

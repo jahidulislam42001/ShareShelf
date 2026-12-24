@@ -18,11 +18,11 @@ export default function VerifyEmailPage() {
   const verification = useQuery({ queryKey: ['verify-email', token], queryFn: async () => { await authApi.verifyEmail(token); return true; }, staleTime: Infinity, retry: false, refetchOnWindowFocus: false });
   useEffect(() => { if (verification.data) void client.invalidateQueries({ queryKey: queryKeys.me }); }, [verification.data, client]);
   return (
-    <AuthShell title="Confirm your email" headline="One small step, and the shelf is yours.">
+    <AuthShell title="Confirm your email" headline="One more step, and the shelf is yours.">
       {verification.isPending ? <LoadingBlock rows={1} /> : verification.error ? <ErrorState error={verification.error} /> : (
-        <div className="text-center">
-          <p className="text-[15px] text-muted">Your email is confirmed. You can now list items and send requests.</p>
-          <ButtonLink to={user ? '/dashboard' : '/login'} className="mt-7 w-full">{user ? 'Go to your dashboard' : 'Log in'}</ButtonLink>
+        <div>
+          <p className="text-[15px] text-muted">Your email is confirmed. Add a photo of your student ID next, and you can start.</p>
+          <ButtonLink to={user ? '/student-id' : '/login'} className="mt-7 w-full">{user ? 'Add your student ID' : 'Log in'}</ButtonLink>
         </div>
       )}
     </AuthShell>

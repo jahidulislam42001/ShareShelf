@@ -40,13 +40,13 @@ function CommunityView({ community }: { community: CommunityDetail }) {
           <h2 className="mb-5 text-2xl">Shared here</h2>
           <QueryView query={items} loading={<LoadingBlock rows={1} className="h-80" />}>
             {(data) => data.content.length ? <><div className="[&>div]:lg:grid-cols-2"><ItemGrid items={data.content} /></div><Pagination page={data} onChange={setPage} /></>
-              : <EmptyState title="Nothing on this shelf yet" action={isMember ? <ButtonLink to="/items/new">List the first item</ButtonLink> : undefined}>{isMember ? 'Be the first to share something with your neighbours.' : 'Members may share items that only this community can see.'}</EmptyState>}
+              : <EmptyState title="Nothing on this shelf yet" action={isMember ? <ButtonLink to="/items/new">List the first item</ButtonLink> : undefined}>{isMember ? 'Be the first to share something here.' : 'Members may share items that only this group can see.'}</EmptyState>}
           </QueryView>
         </section>
         <div className="space-y-5">
-          {community.rules.length > 0 && <Card><CardTitle>Community rules</CardTitle><ul className="space-y-3 text-sm leading-relaxed">{community.rules.map((r) => <li key={r} className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-accent" />{r}</li>)}</ul></Card>}
-          <Card><CardTitle>Moderators</CardTitle>{community.moderators.length ? <div className="space-y-3">{community.moderators.map((m) => <Person key={m.id} user={m} />)}</div> : <p className="text-sm text-muted">Administrators look after this community for now.</p>}</Card>
-          {community.neighbors.length > 0 && <Card><CardTitle>Nearby</CardTitle><div className="flex flex-wrap gap-2">{community.neighbors.map((n) => <Link key={n.id} to={`/communities/${n.id}`} className="rounded-full border border-border px-4 py-2 text-sm hover:border-gold">{n.name}</Link>)}</div></Card>}
+          {community.rules.length > 0 && <Card><CardTitle>Group rules</CardTitle><ul className="space-y-3 text-sm leading-relaxed">{community.rules.map((r) => <li key={r} className="flex gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-accent" />{r}</li>)}</ul></Card>}
+          <Card><CardTitle>Moderators</CardTitle>{community.moderators.length ? <div className="space-y-3">{community.moderators.map((m) => <Person key={m.id} user={m} />)}</div> : <p className="text-sm text-muted">Administrators look after this group for now.</p>}</Card>
+          {community.neighbors.length > 0 && <Card><CardTitle>Related groups</CardTitle><div className="flex flex-wrap gap-2">{community.neighbors.map((n) => <Link key={n.id} to={`/communities/${n.id}`} className="rounded-full border border-border px-4 py-2 text-sm hover:border-brand">{n.name}</Link>)}</div></Card>}
           {isMember && members.data && <Card><CardTitle>Members</CardTitle><div className="space-y-3">{members.data.content.map((m) => <Person key={m.id} user={m} />)}</div><Pagination page={members.data} onChange={setMemberPage} /></Card>}
         </div>
       </div>

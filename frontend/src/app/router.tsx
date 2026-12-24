@@ -33,6 +33,8 @@ const SavedPage = lazy(() => import('@/features/saved/pages/SavedPage'));
 const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'));
 const MyReportsPage = lazy(() => import('@/features/reports/pages/MyReportsPage'));
 const ModerationPage = lazy(() => import('@/features/moderation/pages/ModerationPage'));
+const StudentIdPage = lazy(() => import('@/features/student/pages/StudentIdPage'));
+const StudentIdReviewsPage = lazy(() => import('@/features/student/pages/StudentIdReviewsPage'));
 const StatisticsPage = lazy(() => import('@/features/admin/pages/StatisticsPage'));
 const UsersPage = lazy(() => import('@/features/admin/pages/UsersPage'));
 const AreasPage = lazy(() => import('@/features/admin/pages/AreasPage'));
@@ -50,13 +52,14 @@ export const routes: RouteObject[] = [{
         { path: '/', element: <HomePage /> },
         { path: '/how-it-works', element: <HowItWorksPage /> },
         { path: '/safety', element: <SafetyPage /> },
-        { path: '/verify-email', element: <VerifyEmailPage /> },
-        { element: <GuestOnly />, children: [
-          { path: '/login', element: <LoginPage /> },
-          { path: '/register', element: <RegisterPage /> },
-          { path: '/forgot-password', element: <ForgotPasswordPage /> },
-          { path: '/reset-password', element: <ResetPasswordPage /> },
-        ] },
+      ] },
+      // These pages fill the screen, without the site header and footer.
+      { path: '/verify-email', element: <VerifyEmailPage /> },
+      { element: <GuestOnly />, children: [
+        { path: '/login', element: <LoginPage /> },
+        { path: '/register', element: <RegisterPage /> },
+        { path: '/forgot-password', element: <ForgotPasswordPage /> },
+        { path: '/reset-password', element: <ResetPasswordPage /> },
       ] },
       { element: <AdaptiveLayout />, children: [
         { path: '/browse', element: <BrowsePage /> },
@@ -77,11 +80,13 @@ export const routes: RouteObject[] = [{
         { path: '/saved', element: <SavedPage /> },
         { path: '/notifications', element: <NotificationsPage /> },
         { path: '/profile', element: <ProfilePage /> },
+        { path: '/student-id', element: <StudentIdPage /> },
         { path: '/my-reports', element: <MyReportsPage /> },
         { element: <RequireRole roles={['MODERATOR', 'ADMIN']} />, children: [{ path: '/moderation/:section?', element: <ModerationPage /> }] },
         { element: <RequireRole roles={['ADMIN']} />, children: [
           { path: '/admin', element: <StatisticsPage /> },
           { path: '/admin/users', element: <UsersPage /> },
+          { path: '/admin/student-ids', element: <StudentIdReviewsPage /> },
           { path: '/admin/areas', element: <AreasPage /> },
           { path: '/admin/categories', element: <CategoriesPage /> },
           { path: '/admin/audit-logs', element: <AuditLogPage /> },

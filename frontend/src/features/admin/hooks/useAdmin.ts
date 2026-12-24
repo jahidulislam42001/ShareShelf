@@ -18,7 +18,7 @@ export const useSaveArea = (onSuccess: () => void) => useApiMutation(async ({ id
   return area;
 }, { invalidate: areaEffects, success: (a) => `${a.name} saved`, toastError: false, onSuccess });
 export const useToggleArea = () => useApiMutation(({ id, active }: { id: string; active: boolean }) => adminApi.updateArea(id, { active }), { invalidate: areaEffects, success: (a) => `${a.name} ${a.active ? 'activated' : 'deactivated'}` });
-export const useMergeArea = (onSuccess: () => void) => useApiMutation(({ id, targetId }: { id: string; targetId: string }) => adminApi.mergeArea(id, targetId), { invalidate: areaEffects, success: 'Areas merged', toastError: false, onSuccess });
+export const useMergeArea = (onSuccess: () => void) => useApiMutation(({ id, targetId }: { id: string; targetId: string }) => adminApi.mergeArea(id, targetId), { invalidate: areaEffects, success: 'Merged', toastError: false, onSuccess });
 export const useAdminCategories = () => useQuery({ queryKey: [...key, 'categories'], queryFn: adminApi.categories });
 export const useCreateCategory = (onSuccess: () => void) => useApiMutation(adminApi.createCategory, { invalidate: [key, queryKeys.categories], success: 'Category added', toastError: false, onSuccess });
 export const useUpdateCategory = () => useApiMutation(({ id, ...body }: { id: string; name?: string; active?: boolean }) => adminApi.updateCategory(id, body), { invalidate: [key, queryKeys.categories], success: 'Category updated' });

@@ -20,8 +20,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-5 z-50 flex flex-col items-center gap-2">
         {toasts.map((t) => (
-          <div key={t.id} className="flex items-center gap-2.5 rounded-full border border-white/10 bg-navy px-5 py-3 text-sm text-white shadow-2xl">
-            {t.tone === 'success' ? <CircleCheck size={18} className="shrink-0 text-gold" /> : <CircleAlert size={18} className="shrink-0 text-red-400" />}
+          <div key={t.id} className="flex items-center gap-2.5 rounded-full border border-white/10 bg-ink px-5 py-3 text-sm text-white shadow-2xl">
+            {t.tone === 'success' ? <CircleCheck size={18} className="shrink-0 text-brand" /> : <CircleAlert size={18} className="shrink-0 text-red-400" />}
             {t.text}
           </div>
         ))}

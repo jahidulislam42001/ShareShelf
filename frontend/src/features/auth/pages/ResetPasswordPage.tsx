@@ -18,13 +18,13 @@ export default function ResetPasswordPage() {
   return (
     <AuthShell title="Choose a new password" headline="Back to your shelf in a minute.">
       {reset.isSuccess ? (
-        <div className="text-center"><p className="text-[15px] text-muted">Your password is changed. Log in with the new one.</p><ButtonLink to="/login" className="mt-7 w-full">Log in</ButtonLink></div>
+        <div><p className="text-[15px] text-muted">Your password is changed. Log in with the new one.</p><ButtonLink to="/login" className="mt-7 w-full">Log in</ButtonLink></div>
       ) : (
         <form onSubmit={handleSubmit(({ password }) => reset.mutate({ token, password }))} noValidate className="space-y-5">
           <PasswordField label="New password" autoComplete="new-password" hint="At least 8 characters with a letter and a number." error={errors.password?.message} {...register('password')} />
           <PasswordField label="Repeat password" autoComplete="new-password" error={errors.confirmPassword?.message} {...register('confirmPassword')} />
           <FormError error={reset.error} />
-          <Button type="submit" loading={reset.isPending} className="w-full">Save password</Button>
+          <Button type="submit" loading={reset.isPending} size="lg" className="w-full">Save password</Button>
           {reset.error && <p className="text-center text-sm"><Link to="/forgot-password" className="font-medium text-accent hover:underline">Request a new link</Link></p>}
         </form>
       )}

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { cn } from '@/shared/utils/cn';
 
 const inputBase =
-  'border border-border bg-surface px-4 text-[15px] text-text placeholder:text-muted/70 transition focus:border-gold focus:outline-none focus:ring-3 focus:ring-gold/20 disabled:opacity-60 aria-[invalid=true]:border-danger';
+  'border border-border bg-surface px-4 text-[15px] text-text placeholder:text-muted/70 transition focus:border-brand focus:outline-none focus:ring-3 focus:ring-brand/20 disabled:opacity-60 aria-[invalid=true]:border-danger';
 export const inputClass = `w-full rounded-xl ${inputBase}`;
 /** Rounded controls for toolbars. The width is up to the caller. */
 export const toolbarInputClass = `h-12 rounded-xl ${inputBase}`;
@@ -73,7 +73,7 @@ export function SelectField({ label, hint, error, optional, className, options, 
   const id = useId();
   return (
     <FieldShell {...{ id, label, hint, error, optional, className }}>
-      <select id={id} className={cn(inputClass, 'h-12 pr-8')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input}>
+      <select id={id} className={cn(inputClass, 'h-12 pr-10')} aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
@@ -86,7 +86,7 @@ export function CheckboxField({ label, hint, error, className, ...input }: { lab
   return (
     <div className={className}>
       <label htmlFor={id} className="flex cursor-pointer items-start gap-2.5 text-sm">
-        <input id={id} type="checkbox" className="mt-0.5 size-4.5 shrink-0 accent-gold" aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input} />
+        <input id={id} type="checkbox" className="mt-0.5 size-4.5 shrink-0 accent-brand" aria-invalid={!!error} aria-describedby={describedBy(id, error, hint)} {...input} />
         <span>{label}</span>
       </label>
       {hint && !error && <p id={`${id}-hint`} className="mt-1 pl-7 text-[13px] text-muted">{hint}</p>}

@@ -16,10 +16,10 @@ export function MethodPicker<M extends Method>({ legend, methods, value, onChang
       <div className="space-y-2">{methods.map((m) => {
         const { icon: Icon, hint } = details[m];
         return (
-          <label key={m} className="flex cursor-pointer items-center gap-4 rounded-xl border border-border px-4 py-3 transition hover:border-gold/60 has-checked:border-gold has-checked:bg-gold/8 has-focus-visible:outline-2 has-focus-visible:outline-gold">
+          <label key={m} className="flex cursor-pointer items-center gap-4 rounded-xl border border-border px-4 py-3 transition hover:border-brand/60 has-checked:border-brand has-checked:bg-brand/8 has-focus-visible:outline-2 has-focus-visible:outline-brand">
             <Icon size={20} className="shrink-0 text-accent" />
             <span className="flex flex-1 flex-wrap items-baseline gap-x-2.5"><span className="font-semibold">{paymentMethodLabels[m]}</span><span className="text-[13px] text-muted">{hint}</span></span>
-            <input type="radio" name="method" checked={value === m} onChange={() => onChange(m)} aria-label={paymentMethodLabels[m]} className="size-4.5 accent-gold" />
+            <input type="radio" name="method" checked={value === m} onChange={() => onChange(m)} aria-label={paymentMethodLabels[m]} className="size-4.5 accent-brand" />
           </label>
         );
       })}</div>

@@ -1,7 +1,7 @@
 import type { AccountStatus, AreaType, JoinPolicy, ReportCategory, ReportStatus, ReportTarget, Role } from '@/shared/types/domain';
 import { today } from '@/shared/lib/dates';
 import { db, newId, now, type AreaRow } from '../db';
-import { areaRef, audit, descendantIds, findArea, findCategory, findItem, findUser, isCommunity, moderates, notify, primaryAreaId, requireAdmin, requireStaff, settlePayment, toAdminUser, toArea, toBorrowingDetail, toCategory, toReport, userRef } from '../mappers';
+import { areaRef, audit, descendantIds, findArea, findCategory, findItem, findUser, isCommunity, moderates, notify, primaryAreaId, requireAdmin, requireStaff, settlePayment, toAdminUser, toArea, toBorrowingDetail, toCategory, toReport, toStudentIdReview, userRef } from '../mappers';
 import { forbidden, invalid, notFound, paginate, route, type Context } from '../server';
 import { oneOf, stringList, text } from './util';
 
@@ -83,8 +83,25 @@ route('PATCH', '/admin/membership-requests/:id', ({ user, params, body }) => {
   m.joinedAt = now();
   if (m.status === 'ACTIVE' && !primaryAreaId(m.userId)) m.type = 'PRIMARY';
   const name = findArea(m.areaId).name;
-  notify(m.userId, 'MEMBERSHIP', m.status === 'ACTIVE' ? `Welcome to ${name}` : `Your request to join ${name} was declined`, m.status === 'ACTIVE' ? 'You can now see and share items here.' : 'You can still join other communities.', `/communities/${m.areaId}`);
+  notify(m.userId, 'MEMBERSHIP', m.status === 'ACTIVE' ? `Welcome to ${name}` : `Your request to join ${name} was declined`, m.status === 'ACTIVE' ? 'You can now see and share items here.' : 'You can still join other departments and clubs.', `/communities/${m.areaId}`);
   audit(user, `MEMBERSHIP_${m.status}`, `${findUser(m.userId).fullName} in ${name}`);
+});
+
+/* ---------- Student IDs ---------- */
+route('GET', '/admin/student-ids', ({ user }) => {
+  requireAdmin(user);
+  return db.users.filter((u) => u.student?.status === 'PENDING').map(toStudentIdReview).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+});
+route('PATCH', '/admin/student-ids/:id', ({ user, params, body }) => {
+  requireAdmin(user);
+  const target = db.users.find((u) => u.id === params.id);
+  if (!target?.student || target.student.status !== 'PENDING') throw notFound('This student ID');
+  const status = oneOf(body, 'status', ['VERIFIED', 'REJECTED'] as const);
+  const reason = status === 'REJECTED' ? text(body, 'reason', { min: 5, max: 300, label: 'The reason' }) : null;
+  // The photo has done its job once someone compared it with the form, so it isn't kept.
+  Object.assign(target.student, { status, photoUrl: null, rejectionReason: reason, verifiedAt: reason ? null : now() });
+  notify(target.id, 'STUDENT_ID', reason ? 'Your student ID wasn’t accepted' : 'You’re a verified student', reason ?? 'You can now list items and send requests.', reason ? '/student-id' : '/browse');
+  audit(user, `STUDENT_ID_${status}`, target.fullName);
 });
 
 /* ---------- Administration ---------- */
@@ -123,25 +140,25 @@ route('PATCH', '/admin/users/:id/role', ({ user, params, body }) => {
   if (target.id === user.id) throw forbidden('You can’t change your own role.');
   const role = oneOf<Role>(body, 'role', ['MEMBER', 'MODERATOR', 'ADMIN']);
   const areas = stringList(body.moderatedAreaIds);
-  if (role === 'MODERATOR' && !areas.length) throw invalid('moderatedAreaIds', 'Choose at least one area to moderate.');
+  if (role === 'MODERATOR' && !areas.length) throw invalid('moderatedAreaIds', 'Choose at least one department or club to moderate.');
   target.role = role;
   target.moderatedAreaIds = role === 'MODERATOR' ? areas : [];
   audit(user, 'USER_ROLE_CHANGED', `${target.fullName} is now ${role}`);
   return toAdminUser(target);
 });
 
-const LEVELS: AreaType[] = ['COUNTRY', 'DIVISION', 'CITY', 'RESIDENTIAL_AREA', 'NEIGHBORHOOD'];
+const LEVELS: AreaType[] = ['UNIVERSITY', 'DEPARTMENT', 'CLUB'];
 const adminArea = (a: AreaRow) => ({ ...toArea(a), joinPolicy: a.joinPolicy, rules: a.rules, neighborIds: db.neighbors.flatMap(([x, y]) => (x === a.id ? [y] : y === a.id ? [x] : [])) });
 function readArea(body: Context['body'], id?: string) {
   const type = oneOf(body, 'type', LEVELS);
   const parentId = typeof body.parentId === 'string' && body.parentId ? body.parentId : null;
-  if (type === 'COUNTRY' ? parentId : !parentId) throw invalid('parentId', type === 'COUNTRY' ? 'A country can’t have a parent.' : 'Choose a parent area.');
+  if (type === 'UNIVERSITY' ? parentId : !parentId) throw invalid('parentId', type === 'UNIVERSITY' ? 'A university can’t sit inside another one.' : 'Choose a university.');
   if (parentId) {
-    if (id && descendantIds(id).includes(parentId)) throw invalid('parentId', 'An area can’t sit inside itself.');
-    if (LEVELS.indexOf(findArea(parentId).type) >= LEVELS.indexOf(type)) throw invalid('parentId', 'The parent must be a larger kind of area.');
+    if (id && descendantIds(id).includes(parentId)) throw invalid('parentId', 'A group can’t sit inside itself.');
+    if (findArea(parentId).type !== 'UNIVERSITY') throw invalid('parentId', 'Departments and clubs sit directly inside a university.');
   }
   const name = text(body, 'name', { min: 2, max: 80, label: 'Name' });
-  if (db.areas.some((a) => a.id !== id && a.parentId === parentId && a.name.toLowerCase() === name.toLowerCase())) throw invalid('name', 'An area with this name already exists here.');
+  if (db.areas.some((a) => a.id !== id && a.parentId === parentId && a.name.toLowerCase() === name.toLowerCase())) throw invalid('name', 'This name is already used here.');
   const latitude = Number(body.latitude), longitude = Number(body.longitude);
   const hasCentroid = body.latitude !== null && body.latitude !== undefined && body.longitude !== null && body.longitude !== undefined;
   return { name, type, parentId, description: String(body.description ?? '').trim().slice(0, 500), joinPolicy: oneOf<JoinPolicy>(body, 'joinPolicy', ['OPEN', 'APPROVAL_REQUIRED']), rules: stringList(body.rules).filter(Boolean), centroid: hasCentroid ? { latitude, longitude } : null };
@@ -170,12 +187,13 @@ route('PUT', '/admin/areas/:id/neighbors', ({ user, params, body }) => {
 });
 route('POST', '/admin/areas/:id/merge', ({ user, params, body }) => {
   requireAdmin(user);
-  const from = findArea(params.id ?? ''), into = findArea(text(body, 'targetId', { label: 'The area to keep' }));
-  if (from.id === into.id || from.type !== into.type) throw invalid('targetId', 'Choose a different area of the same kind.');
+  const from = findArea(params.id ?? ''), into = findArea(text(body, 'targetId', { label: 'The one to keep' }));
+  if (from.id === into.id || from.type !== into.type) throw invalid('targetId', 'Choose a different one of the same kind.');
   db.items.forEach((i) => { if (i.areaId === from.id) i.areaId = into.id; i.visibleAreaIds = [...new Set(i.visibleAreaIds.map((a) => (a === from.id ? into.id : a)))]; });
   db.areas.forEach((a) => { if (a.parentId === from.id) a.parentId = into.id; });
   db.reports.forEach((r) => { if (r.areaId === from.id) r.areaId = into.id; });
   db.users.forEach((u) => { u.moderatedAreaIds = [...new Set(u.moderatedAreaIds.map((a) => (a === from.id ? into.id : a)))]; u.preferredAreaIds = u.preferredAreaIds.filter((a) => a !== from.id); });
+  db.users.forEach((u) => { if (u.student?.departmentId === from.id) u.student.departmentId = into.id; });
   db.memberships = db.memberships.filter((m) => {
     if (m.areaId !== from.id) return true;
     const duplicate = db.memberships.find((x) => x.userId === m.userId && x.areaId === into.id);

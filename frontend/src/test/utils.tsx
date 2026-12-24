@@ -7,7 +7,7 @@ import { db } from '@/mocks';
 import { addDays, parseLocalDate, today } from '@/shared/lib/dates';
 import { tokenStore } from '@/shared/lib/tokenStore';
 
-export type Person = 'nadia' | 'farhan' | 'admin' | 'tahmina' | 'imran' | 'sadia';
+export type Person = 'nadia' | 'farhan' | 'admin' | 'tahmina' | 'imran' | 'sadia' | 'ayesha' | 'rakib';
 
 /** Starts a session without going through the login form. */
 export function signIn(person: Person): void {

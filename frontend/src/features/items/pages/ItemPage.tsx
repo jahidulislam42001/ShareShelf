@@ -8,6 +8,7 @@ import { ReportDialog } from '@/features/reports/components/ReportDialog';
 import { Avatar } from '@/shared/components/Avatar';
 import { Badge, ListingBadge } from '@/shared/components/Badge';
 import { Button, ButtonLink } from '@/shared/components/Button';
+import { VerifiedOnly } from '@/features/student/components/VerificationSteps';
 import { ItemPicture } from '@/shared/components/ItemArt';
 import { Card } from '@/shared/components/Layout';
 import { LoadingBlock, QueryView } from '@/shared/components/States';
@@ -34,7 +35,7 @@ function Gallery({ item }: { item: ItemDetail }) {
     <div>
       <ItemPicture url={current?.url ?? null} slug={item.category.slug} alt={item.title} className="aspect-4/3 w-full rounded-3xl border border-border" />
       {item.images.length > 1 && <div className="mt-3 flex flex-wrap gap-3">{item.images.map((image, i) => (
-        <button key={image.id} type="button" aria-label={`Show photo ${i + 1}`} aria-pressed={i === index} onClick={() => setIndex(i)}><img src={image.url} alt="" className={cn('size-20 rounded-xl border-2 object-cover', i === index ? 'border-gold' : 'border-transparent')} /></button>
+        <button key={image.id} type="button" aria-label={`Show photo ${i + 1}`} aria-pressed={i === index} onClick={() => setIndex(i)}><img src={image.url} alt="" className={cn('size-20 rounded-xl border-2 object-cover', i === index ? 'border-brand' : 'border-transparent')} /></button>
       ))}</div>}
     </div>
   );
@@ -61,7 +62,7 @@ function ItemView({ item }: { item: ItemDetail }) {
         <p className="mt-6 text-[17px] leading-relaxed whitespace-pre-line">{item.description}</p>
         <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-border py-6 text-[15px] sm:grid-cols-4">{facts.map(([k, v]) => <div key={k}><dt className="text-[13px] text-muted">{k}</dt><dd className="mt-1 font-medium">{v}</dd></div>)}</dl>
         {item.instructions && <section className="mt-8"><h2 className="text-2xl">Before you borrow</h2><p className="mt-3 leading-relaxed whitespace-pre-line text-muted">{item.instructions}</p></section>}
-        <Link to={`/users/${item.owner.id}`} className="mt-8 flex items-center gap-4 rounded-2xl border border-border bg-surface p-5 transition hover:border-gold/60">
+        <Link to={`/users/${item.owner.id}`} className="mt-8 flex items-center gap-4 rounded-2xl border border-border bg-surface p-5 transition hover:border-brand/60">
           <Avatar name={item.owner.fullName} url={item.owner.avatarUrl} />
           <span><span className="block font-medium">{item.owner.fullName}{mine && ' (you)'}</span><Rating value={item.ownerRating} /></span>
         </Link>
@@ -72,7 +73,7 @@ function ItemView({ item }: { item: ItemDetail }) {
           <Card>
             <PricePanel item={item} />
             {item.status !== 'AVAILABLE' ? <p className="text-muted">The owner isn’t lending this right now. Save it and we’ll tell you when it’s back.</p>
-              : user ? <RequestForm item={item} />
+              : user ? <VerifiedOnly user={user} action="send a request"><RequestForm item={item} /></VerifiedOnly>
               : <div className="space-y-5"><p className="text-[15px] text-muted">Log in to see open dates and send a request.</p><ButtonLink to="/login" state={{ from: `/items/${item.id}` }} className="w-full">Log in to borrow</ButtonLink></div>}
           </Card>
         )}

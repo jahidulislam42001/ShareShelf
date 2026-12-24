@@ -13,10 +13,10 @@ describe('search and filters', () => {
     expect(router.state.location.search).toContain('q=guitar');
   });
 
-  it('puts the member’s own community first', async () => {
+  it('puts the member’s own department first', async () => {
     renderApp('/browse', 'nadia');
     await screen.findByText(/^\d+ items$/);
-    expect(within(screen.getAllByRole('article')[0] as HTMLElement).getByText(/Sector 7, your community/)).toBeVisible();
+    expect(within(screen.getAllByRole('article')[0] as HTMLElement).getByText(/Computer Science & Engineering, your department/)).toBeVisible();
   });
 
   it('filters by category and clears again', async () => {

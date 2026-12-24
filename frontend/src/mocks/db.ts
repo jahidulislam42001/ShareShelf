@@ -1,11 +1,12 @@
 import { storage } from '@/shared/lib/storage';
 import type {
   AccountStatus, AreaType, BorrowingStatus, ConditionStage, Handover, ItemCondition, ItemVisibility, JoinPolicy, ListingStatus,
-  MembershipStatus, MembershipType, NotificationType, Payment, PayoutMethod, ReportCategory, ReportStatus, ReportTarget, Role,
+  MembershipStatus, MembershipType, NotificationType, Payment, PayoutMethod, ReportCategory, ReportStatus, ReportTarget, Role, StudentIdStatus,
 } from '@/shared/types/domain';
 import { seed } from './seed';
 
-export interface UserRow { id: string; fullName: string; email: string; password: string; phone: string | null; bio: string; avatarUrl: string | null; role: Role; status: AccountStatus; emailVerified: boolean; preferredAreaIds: string[]; moderatedAreaIds: string[]; createdAt: string }
+export interface StudentRow { studentId: string; departmentId: string; academicYear: string; status: StudentIdStatus; photoUrl: string | null; submittedAt: string | null; verifiedAt: string | null; rejectionReason: string | null }
+export interface UserRow { id: string; fullName: string; email: string; password: string; phone: string | null; bio: string; avatarUrl: string | null; role: Role; status: AccountStatus; emailVerified: boolean; preferredAreaIds: string[]; moderatedAreaIds: string[]; student: StudentRow | null; createdAt: string }
 export interface AreaRow { id: string; name: string; type: AreaType; parentId: string | null; description: string; active: boolean; centroid: { latitude: number; longitude: number } | null; joinPolicy: JoinPolicy; rules: string[]; createdAt: string }
 export interface MembershipRow { id: string; userId: string; areaId: string; type: MembershipType; status: MembershipStatus; message: string; joinedAt: string }
 export interface CategoryRow { id: string; name: string; slug: string; active: boolean }
@@ -42,7 +43,7 @@ export interface Database {
   emails: EmailRow[];
 }
 
-const KEY = 'shareshelf.mockdb.v3';
+const KEY = 'shareshelf.mockdb.v4';
 export const db: Database = seed();
 
 export function loadPersisted(): void {

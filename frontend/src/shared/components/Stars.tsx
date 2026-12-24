@@ -5,7 +5,7 @@ export function Rating({ value, count, className }: { value: number | null; coun
   if (value === null) return <span className={cn('text-[13px] text-muted', className)}>No reviews yet</span>;
   return (
     <span className={cn('inline-flex items-center gap-1 text-[13px] text-muted', className)}>
-      <Star size={14} className="fill-gold text-gold" aria-hidden />
+      <Star size={14} className="fill-brand text-brand" aria-hidden />
       <span className="sr-only">Rated </span><span className="font-medium text-text tabular-nums">{value.toFixed(1)}</span>
       {count !== undefined && <span>({count})</span>}
     </span>
@@ -19,9 +19,9 @@ export function StarInput({ label, value, onChange, error }: { label: string; va
         <legend className="float-left text-sm font-medium">{label}</legend>
         <div className="flex">
           {[1, 2, 3, 4, 5].map((n) => (
-            <label key={n} className="cursor-pointer rounded p-1 has-focus-visible:outline-2 has-focus-visible:outline-gold">
+            <label key={n} className="cursor-pointer rounded p-1 has-focus-visible:outline-2 has-focus-visible:outline-brand">
               <input type="radio" name={label} value={n} checked={value === n} onChange={() => onChange(n)} className="sr-only" aria-label={`${label}: ${n} of 5`} />
-              <Star size={24} className={n <= value ? 'fill-gold text-gold' : 'text-border'} />
+              <Star size={24} className={n <= value ? 'fill-brand text-brand' : 'text-border'} />
             </label>
           ))}
         </div>

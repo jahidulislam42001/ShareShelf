@@ -12,7 +12,7 @@ export function PricePanel({ item }: { item: ItemDetail }) {
       <dl className="mt-5 grid auto-cols-fr grid-flow-col gap-2.5 text-center">{lengths.map((d) => (
         <div key={d} className="flex flex-col-reverse rounded-xl bg-surface-2 px-2 py-3"><dt className="mt-0.5 text-xs text-muted">{plural(d, 'day')}</dt><dd className="text-lg font-bold">{formatMoney(d * item.pricePerDay)}</dd></div>
       ))}</dl>
-      {item.purchasePrice !== null && <p className="mt-3 rounded-xl bg-gold/10 px-4 py-3 text-sm">Buying one new costs about <strong className="font-semibold">{formatMoney(item.purchasePrice)}</strong>.</p>}
+      {item.purchasePrice !== null && <p className="mt-3 rounded-xl bg-brand/10 px-4 py-3 text-sm">Buying one new costs about <strong className="font-semibold">{formatMoney(item.purchasePrice)}</strong>.</p>}
     </div>
   );
 }

@@ -5,25 +5,25 @@ import { http } from '@/shared/api/apiClient';
 import { renderApp, signIn } from '@/test/utils';
 
 describe('administration', () => {
-  it('adds an area inside another one', async () => {
+  it('adds a club to the university', async () => {
     const { user } = renderApp('/admin/areas', 'admin');
-    await user.click(await screen.findByRole('button', { name: 'Add an area inside Uttara' }));
-    await user.type(await screen.findByLabelText('Name'), 'Sector 14');
-    await user.click(screen.getByRole('button', { name: 'Save area' }));
-    expect(await screen.findByRole('button', { name: 'Edit Sector 14' })).toBeVisible();
-    expect(db.auditLogs.some((l) => l.detail.includes('Sector 14'))).toBe(true);
+    await user.click(await screen.findByRole('button', { name: 'Add a department or club to United International University' }));
+    await user.type(await screen.findByLabelText('Name'), 'Robotics Club');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('button', { name: 'Edit Robotics Club' })).toBeVisible();
+    expect(db.auditLogs.some((l) => l.detail.includes('Robotics Club'))).toBe(true);
   });
 
-  it('merges two areas and moves their listings', async () => {
+  it('merges two departments and moves their listings', async () => {
     const { user } = renderApp('/admin/areas', 'admin');
-    const from = db.areas.find((a) => a.name === 'Sector 12')?.id;
-    const to = db.areas.find((a) => a.name === 'Sector 10')?.id ?? '';
+    const from = db.areas.find((a) => a.name === 'Civil Engineering')?.id;
+    const to = db.areas.find((a) => a.name === 'Electrical & Electronic Engineering')?.id ?? '';
     const moved = db.items.filter((i) => i.areaId === from).map((i) => i.id);
     expect(moved.length).toBeGreaterThan(0);
-    await user.click(await screen.findByRole('button', { name: 'Merge Sector 12' }));
-    await user.selectOptions(await screen.findByLabelText('Area to keep'), to);
-    await user.click(screen.getByRole('button', { name: 'Merge areas' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Sector 12' })).not.toBeInTheDocument());
+    await user.click(await screen.findByRole('button', { name: 'Merge Civil Engineering' }));
+    await user.selectOptions(await screen.findByLabelText('Keep'), to);
+    await user.click(screen.getByRole('button', { name: 'Merge' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Civil Engineering' })).not.toBeInTheDocument());
     expect(db.items.filter((i) => moved.includes(i.id)).every((i) => i.areaId === to)).toBe(true);
   });
 
