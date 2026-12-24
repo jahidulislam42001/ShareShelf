@@ -2,9 +2,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { Thing, type ThingName } from './ItemArt';
 
-/* A neighbourhood street at dusk, drawn in the site's navy, cream and gold. The ground line is y = 360. */
+/* A neighbourhood street in the site's navy, cream and gold: by day in the light theme, by night in the dark one.
+   The --scene-* colours are in styles/index.css. The ground line is y = 360. */
 const GROUND = 360;
-const cream = '#f3ead8', shade = '#ddd0b6', slate = '#33427a', gold = '#f59e0b', rust = '#b45309', ink = '#121a38';
+const cream = 'var(--scene-wall)', slate = '#33427a', gold = '#f59e0b', rust = '#b45309', ink = '#121a38';
 const artOnCream = { '--art-body': '#1b2547', '--art-accent': '#e08a0b', '--art-light': '#fffaf0', '--art-soft': '#a8926a' } as CSSProperties;
 
 function Building({ x, w, floors, wall = cream, roof = rust, flat }: { x: number; w: number; floors: number; wall?: string; roof?: string; flat?: boolean }) {
@@ -16,16 +17,16 @@ function Building({ x, w, floors, wall = cream, roof = rust, flat }: { x: number
       {flat ? <rect x={x - 5} y={top - 8} width={w + 10} height="9" rx="2" fill={roof} /> : <path d={`M${x - 9} ${top + 1} ${x + w / 2} ${top - w * 0.34}l${w / 2 + 9} ${w * 0.34 + 1}z`} fill={roof} />}
       {Array.from({ length: floors * cols }, (_, i) => {
         const c = i % cols, r = Math.floor(i / cols), lit = (i * 7 + r * 5 + x) % 3 !== 0;
-        return <rect key={i} x={x + gap + c * (14 + gap)} y={top + 14 + r * 34} width="14" height="19" rx="1.5" fill={lit ? '#fbbf24' : wall === cream ? '#8792bd' : '#212c5a'} />;
+        return <rect key={i} x={x + gap + c * (14 + gap)} y={top + 14 + r * 34} width="14" height="19" rx="1.5" fill={lit ? 'var(--scene-window)' : wall === cream ? '#8792bd' : '#212c5a'} />;
       })}
       <rect x={x + w / 2 - 8} y={GROUND - 26} width="16" height="26" rx="2" fill={wall === cream ? slate : rust} />
     </g>
   );
 }
-const Tree = ({ x, s = 1, tone = '#3f5296' }: { x: number; s?: number; tone?: string }) => (
+const Tree = ({ x, s = 1, tone = 'var(--scene-tree)' }: { x: number; s?: number; tone?: string }) => (
   <g transform={`translate(${x} ${GROUND}) scale(${s})`}><path d="M-3 0v-34h6V0z" fill="#6b3b12" /><circle cy="-50" r="22" fill={tone} /><circle cx="-14" cy="-38" r="14" fill={tone} /><circle cx="15" cy="-40" r="15" fill={tone} /><circle cx="-6" cy="-57" r="9" fill="#fff" opacity=".09" /></g>
 );
-const Lamp = ({ x }: { x: number }) => <g><circle cx={x} cy={GROUND - 66} r="26" fill={gold} opacity=".16" /><path d={`M${x} ${GROUND}v-62`} stroke={ink} strokeWidth="3" /><circle cx={x} cy={GROUND - 66} r="6" fill="#fde68a" /></g>;
+const Lamp = ({ x }: { x: number }) => <g><circle cx={x} cy={GROUND - 66} r="26" fill={gold} style={{ opacity: 'var(--scene-lamp)' }} /><path d={`M${x} ${GROUND}v-62`} stroke={ink} strokeWidth="3" /><circle cx={x} cy={GROUND - 66} r="6" fill="#fde68a" /></g>;
 
 interface PersonProps { x: number; top: string; skin: string; hair?: string; scarf?: string; flip?: boolean; carries?: ThingName; standing?: boolean }
 function Person({ x, top, skin, hair = '#1a1325', scarf, flip, carries, standing }: PersonProps) {
@@ -50,7 +51,7 @@ function Stall({ x }: { x: number }) {
   );
   return (
     <g style={artOnCream}>
-      <ellipse cx={x + 107} cy={GROUND + 4} rx="180" ry="26" fill={gold} opacity=".18" />
+      <ellipse cx={x + 107} cy={GROUND + 4} rx="180" ry="26" fill={gold} style={{ opacity: 'var(--scene-lamp)' }} />
       <rect x={x} y={GROUND - 154} width="214" height="160" fill="#fff6e0" />
       <path d={`M${x} ${GROUND - 154}v162M${x + 214} ${GROUND - 154}v162`} stroke="#6b3b12" strokeWidth="9" />
       {shelf(GROUND - 88, ['camera', 'guitar', 'calculator', 'books'])}
@@ -61,12 +62,12 @@ function Stall({ x }: { x: number }) {
     </g>
   );
 }
-const Cloud = ({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path className="cloud" style={{ animationDelay: `${delay}s` }} d="M12 34a14 14 0 0 1 4-27 22 22 0 0 1 42-3 17 17 0 0 1 29 9 11 11 0 0 1-1 21z" fill="#fff" opacity=".13" /></g>;
+const Cloud = ({ x, y, s = 1, delay = 0 }: { x: number; y: number; s?: number; delay?: number }) => <g transform={`translate(${x} ${y}) scale(${s})`}><path className="cloud" style={{ animationDelay: `${delay}s`, opacity: 'var(--scene-cloud)' }} d="M12 34a14 14 0 0 1 4-27 22 22 0 0 1 42-3 17 17 0 0 1 29 9 11 11 0 0 1-1 21z" fill="#fff" /></g>;
 
 function Street({ children }: { children?: ReactNode }) {
   return (
     <>
-      <g fill="#1d2857">{[[0, 60, 150], [80, 46, 205], [150, 70, 120], [330, 54, 230], [400, 80, 160], [610, 60, 190], [690, 50, 260], [960, 70, 215], [1050, 46, 270], [1110, 84, 170], [1290, 60, 240], [1365, 80, 180]].map(([x = 0, w = 0, h = 0]) => <rect key={x} x={x} y={GROUND - h} width={w} height={h} />)}</g>
+      <g fill="var(--scene-far)">{[[0, 60, 150], [80, 46, 205], [150, 70, 120], [330, 54, 230], [400, 80, 160], [610, 60, 190], [690, 50, 260], [960, 70, 215], [1050, 46, 270], [1110, 84, 170], [1290, 60, 240], [1365, 80, 180]].map(([x = 0, w = 0, h = 0]) => <rect key={x} x={x} y={GROUND - h} width={w} height={h} />)}</g>
       <Building x={26} w={104} floors={3} />
       <Building x={150} w={86} floors={5} wall={slate} roof={ink} flat />
       <Building x={262} w={120} floors={4} roof={rust} flat />
@@ -75,9 +76,9 @@ function Street({ children }: { children?: ReactNode }) {
       <Building x={1004} w={92} floors={6} wall={slate} roof={ink} flat />
       <Building x={1122} w={130} floors={4} roof={rust} flat />
       <Building x={1284} w={104} floors={2} />
-      <rect y={GROUND} width="1440" height="80" fill="#1a2350" />
-      <path d={`M0 ${GROUND + 16}h1440v14H0z`} fill={shade} opacity=".22" />
-      {[14, 246, 520, 842, 1108, 1268, 1412].map((x, i) => <Tree key={x} x={x} s={i % 2 ? 1.2 : 0.95} tone={i % 3 ? '#3f5296' : '#4a5fa8'} />)}
+      <rect y={GROUND} width="1440" height="80" fill="var(--c-ground)" />
+      <path d={`M0 ${GROUND + 16}h1440v14H0z`} fill="var(--scene-road)" />
+      {[14, 246, 520, 842, 1108, 1268, 1412].map((x, i) => <Tree key={x} x={x} s={i % 2 ? 1.2 : 0.95} tone={i % 3 ? 'var(--scene-tree)' : 'var(--scene-tree-2)'} />)}
       {[395, 860, 1262].map((x) => <Lamp key={x} x={x} />)}
       {children}
       <Person x={92} top={rust} skin="#a9703f" carries="guitar" />
@@ -99,15 +100,15 @@ const street = {
   footer: 'w-full h-[92%]',
   side: 'w-full h-[300px] xl:h-[360px]',
 };
-/** Sky, moon and street for navy panels. Fills its positioned parent. The banner leaves room for a title on its left. */
+/** Sky, sun or moon, and street. Fills its positioned parent. The banner leaves room for a title on its left. */
 export function Scene({ className, variant = 'hero' }: { className?: string; variant?: keyof typeof street }) {
   return (
-    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden bg-[linear-gradient(180deg,#0a1024_0%,#141d44_42%,#2b2f5c_66%,#7a4320_100%)]', className)}>
+    <div aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden bg-(image:--scene-sky)', className)}>
       <svg viewBox="0 0 1440 420" className="absolute top-0 right-0 h-[420px] w-[1440px] max-w-none">
-        {stars.map(([x, y]) => <circle key={x} cx={x} cy={y * 2.2} r="1.500" fill="#fde68a" opacity=".6" />)}
+        {stars.map(([x, y]) => <circle key={x} cx={x} cy={y * 2.2} r="1.500" fill="#fde68a" style={{ opacity: 'var(--scene-star)' }} />)}
         <Cloud x={790} y={150} s={1.4} /><Cloud x={1010} y={250} delay={-6} /><Cloud x={1300} y={70} s={1.1} delay={-10} />
       </svg>
-      <div className={cn('absolute rounded-full bg-[#fcd34d] shadow-[0_0_90px_36px_rgba(245,158,11,0.35)]', variant === 'hero' ? 'top-[11%] right-[8%] size-9 sm:top-[17%] sm:right-[11%] sm:size-20' : 'top-6 right-[8%] size-11')} />
+      <div className={cn('absolute rounded-full bg-[#fcd34d] shadow-[0_0_90px_36px_var(--scene-glow)]', variant === 'hero' ? 'top-[11%] right-[8%] size-9 sm:top-[17%] sm:right-[11%] sm:size-20' : 'top-6 right-[8%] size-11')} />
       <svg viewBox="0 90 1440 310" preserveAspectRatio={variant === 'banner' || variant === 'footer' ? 'xMaxYMax slice' : 'xMidYMax slice'} className={cn('absolute right-0 bottom-0', street[variant])}>
         <Street><Stall x={588} /></Street>
       </svg>

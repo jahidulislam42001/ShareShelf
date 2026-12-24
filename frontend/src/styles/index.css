@@ -13,13 +13,29 @@
   --c-muted: #5b6472;
   --c-accent: #b45309;
   --c-success: #047857;
-  --c-danger: #dc2626;
+  --c-danger: #c81e1e;
   --c-info: #1d4ed8;
   --c-header: rgba(251, 249, 244, 0.86);
   --c-ring: rgba(10, 16, 36, 0.05);
   --c-glow-a: rgba(245, 158, 11, 0.14);
   --c-glow-b: rgba(63, 84, 160, 0.09);
-  --heading-sweep: linear-gradient(90deg, #0a1024, #7c3a06 60%, #c2650a);
+  --heading-sweep: linear-gradient(90deg, #0a1024, #7c3a06 60%, #a34f06);
+  --c-panel: #d3e6fc;
+  --c-on-panel: #0a1024;
+  --c-panel-card: rgba(255, 255, 255, 0.72);
+  --c-ground: #c3d6f2;
+  --panel-glow: linear-gradient(160deg, #d3e6fc, #eef0ec 60%, #fcd9a0);
+  --scene-sky: linear-gradient(180deg, #8fc1f7 0%, #a3cdf9 45%, #b4d7fa 75%, #c6e1fb 100%);
+  --scene-far: #8fb3e3;
+  --scene-tree: #4d69b3;
+  --scene-tree-2: #5f7cc6;
+  --scene-window: #f9b233;
+  --scene-wall: #fff7e6;
+  --scene-road: rgba(255, 255, 255, 0.55);
+  --scene-cloud: 0.92;
+  --scene-star: 0;
+  --scene-lamp: 0;
+  --scene-glow: rgba(255, 236, 160, 0.6);
 }
 html.dark {
   color-scheme: dark;
@@ -38,6 +54,22 @@ html.dark {
   --c-glow-a: rgba(245, 158, 11, 0.1);
   --c-glow-b: rgba(63, 84, 160, 0.16);
   --heading-sweep: linear-gradient(90deg, #fbbf24, #ffffff 50%, #fcd34d);
+  --c-panel: #0a1024;
+  --c-on-panel: #ffffff;
+  --c-panel-card: rgba(255, 255, 255, 0.07);
+  --c-ground: #1a2350;
+  --panel-glow: linear-gradient(160deg, #0a1024, #1b2552 60%, #6b3b1c);
+  --scene-sky: linear-gradient(180deg, #0a1024 0%, #141d44 42%, #2b2f5c 66%, #7a4320 100%);
+  --scene-far: #1d2857;
+  --scene-tree: #3f5296;
+  --scene-tree-2: #4a5fa8;
+  --scene-window: #fbbf24;
+  --scene-wall: #f3ead8;
+  --scene-road: rgba(221, 208, 182, 0.22);
+  --scene-cloud: 0.13;
+  --scene-star: 0.6;
+  --scene-lamp: 0.16;
+  --scene-glow: rgba(245, 158, 11, 0.35);
 }
 
 @theme inline {
@@ -55,6 +87,10 @@ html.dark {
   --color-danger: var(--c-danger);
   --color-info: var(--c-info);
   --color-header: var(--c-header);
+  --color-panel: var(--c-panel);
+  --color-on-panel: var(--c-on-panel);
+  --color-panel-card: var(--c-panel-card);
+  --color-ground: var(--c-ground);
   --color-navy: #0a1024;
   --color-navy-2: #141b33;
   --color-gold: #f59e0b;
@@ -82,17 +118,12 @@ html.dark {
   dialog { margin: auto; color: inherit; }
 }
 
-/* Heading text with a colour sweep. `text-sweep-light` is for navy panels in both themes. */
+/* Heading text with a colour sweep. */
 @utility text-sweep {
   background: var(--heading-sweep);
   background-clip: text;
   color: transparent;
   padding-bottom: 0.08em;
-}
-@utility text-sweep-light {
-  background: linear-gradient(90deg, #fbbf24, #fff7e0 75%);
-  background-clip: text;
-  color: transparent;
 }
 
 @utility lift {

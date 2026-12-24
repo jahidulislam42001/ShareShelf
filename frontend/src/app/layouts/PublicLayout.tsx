@@ -28,16 +28,16 @@ export function SiteHeader() {
   }, []);
   useEffect(() => setOpen(false), [pathname]);
   const overHero = pathname === '/' && !scrolled && !open;
-  const quiet = cn('inline-flex h-10 items-center rounded-xl px-4 text-[15px] font-semibold transition', overHero ? 'text-white hover:bg-white/10' : 'hover:bg-surface-2');
+  const quiet = cn('inline-flex h-10 items-center rounded-xl px-4 text-[15px] font-semibold transition', overHero ? 'text-on-panel hover:bg-on-panel/10' : 'hover:bg-surface-2');
   return (
-    <header className={cn('fixed inset-x-0 top-0 z-40 transition-colors duration-300', overHero ? 'text-white' : 'border-b border-border bg-header backdrop-blur-md')}>
+    <header className={cn('fixed inset-x-0 top-0 z-40 transition-colors duration-300', overHero ? 'text-on-panel' : 'border-b border-border bg-header backdrop-blur-md')}>
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
         <Link to="/" aria-label="ShareShelf home" className="flex"><Logo /></Link>
         <nav aria-label="Main" className="hidden items-center gap-8 lg:flex">
-          {links.map((l) => <NavLink key={l.to} to={l.to} className={({ isActive }) => cn('relative py-2 text-[15px] font-medium transition after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full', isActive ? 'after:bg-gold' : overHero ? 'text-white/80 hover:text-white' : 'text-muted hover:text-text')}>{l.label}</NavLink>)}
+          {links.map((l) => <NavLink key={l.to} to={l.to} className={({ isActive }) => cn('relative py-2 text-[15px] font-medium transition after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full', isActive ? 'after:bg-gold' : overHero ? 'text-on-panel/80 hover:text-on-panel' : 'text-muted hover:text-text')}>{l.label}</NavLink>)}
         </nav>
         <div className="flex items-center gap-2">
-          <ThemeToggle onDark={overHero} />
+          <ThemeToggle onPanel={overHero} />
           {user ? <ButtonLink to="/dashboard" size="sm" className="h-10 text-sm">Dashboard</ButtonLink> : (
             <>
               <Link to="/login" className={cn(quiet, 'max-sm:hidden')}>Log in</Link>
@@ -60,22 +60,22 @@ function SiteFooter() {
   const column = (title: string, items: { to: string; label: string }[]) => (
     <div>
       <p className="font-medium">{title}</p>
-      <ul className="mt-4 space-y-3 text-sm text-white/75">{items.map((i) => <li key={i.label}><Link to={i.to} className="hover:text-gold">{i.label}</Link></li>)}</ul>
+      <ul className="mt-4 space-y-3 text-sm text-on-panel/75">{items.map((i) => <li key={i.label}><Link to={i.to} className="hover:text-accent">{i.label}</Link></li>)}</ul>
     </div>
   );
   return (
-    <footer className="mt-16 bg-[#1a2350] pb-8 text-white">
+    <footer className="mt-16 bg-ground pb-8 text-on-panel">
       <div className="relative h-64 overflow-hidden sm:h-80"><Scene variant="footer" /></div>
       <div className="mx-auto max-w-7xl px-5 pt-10 sm:px-8">
         <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/75">Earn from the things you own, and borrow what you’d rather not buy, with people who live near you.</p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-on-panel/75">Earn from the things you own, and borrow what you’d rather not buy, with people who live near you.</p>
           </div>
           {column('Explore', [{ to: '/browse', label: 'Browse items' }, { to: '/communities', label: 'Communities' }, { to: '/items/new', label: 'List an item' }])}
           {column('Learn', [{ to: '/how-it-works', label: 'How it works' }, { to: '/safety', label: 'Safety and privacy' }, { to: '/register', label: 'Create an account' }])}
         </div>
-        <p className="mt-12 border-t border-white/15 pt-6 text-[13px] text-white/65">© {new Date().getFullYear()} ShareShelf</p>
+        <p className="mt-12 border-t border-on-panel/15 pt-6 text-[13px] text-on-panel/75">© {new Date().getFullYear()} ShareShelf</p>
       </div>
     </footer>
   );

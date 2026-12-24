@@ -13,7 +13,7 @@ const variants: Record<Variant, string> = {
   outline: 'border border-border bg-surface text-text hover:border-gold',
   ghost: 'text-muted hover:bg-surface-2 hover:text-text',
   danger: 'border border-danger/40 text-danger hover:bg-danger/10',
-  glass: 'border border-white/15 bg-white/[0.06] text-white backdrop-blur-sm hover:bg-white/[0.12]',
+  glass: 'border border-on-panel/15 bg-panel-card text-on-panel backdrop-blur-sm hover:border-gold',
   navy: 'bg-navy text-white hover:bg-navy-2 dark:bg-surface-2',
 };
 const sizes: Record<Size, string> = { sm: 'h-9 px-4 text-[13px]', md: 'h-11 px-5 text-sm', lg: 'h-14 px-7 text-base' };

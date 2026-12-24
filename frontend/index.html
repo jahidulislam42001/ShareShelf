@@ -9,8 +9,10 @@
     <title>ShareShelf</title>
     <script>
       try {
-        if (localStorage.getItem('shareshelf.theme') === 'dark') document.documentElement.classList.add('dark');
+        var saved = localStorage.getItem('shareshelf.theme');
       } catch (e) {}
+      // Without a saved choice, start in the device's own mode.
+      if (saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
     </script>
   </head>
   <body>

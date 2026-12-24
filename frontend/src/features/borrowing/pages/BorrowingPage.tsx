@@ -61,9 +61,9 @@ function BorrowingView({ borrowing: b }: { borrowing: BorrowingDetail }) {
       <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
           {participant && (
-            <section className="rounded-2xl bg-navy p-6 text-white sm:p-8">
+            <section className="rounded-2xl bg-panel p-6 text-on-panel sm:p-8">
               <h2 className="text-[26px]">{step.title}</h2>
-              <p className="mt-2.5 text-[15px] leading-relaxed text-white/75">{step.text}</p>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-on-panel/75">{step.text}</p>
               {(step.primary || step.others.length > 0) && <div className="mt-6 flex flex-wrap gap-2.5">
                 {step.primary && <Button loading={act.isPending && act.variables === step.primary} disabled={act.isPending} onClick={() => step.primary && run(step.primary)}>{labels[step.primary]}</Button>}
                 {step.others.map((s) => <Button key={s} variant="glass" disabled={act.isPending} onClick={() => run(s)}>{labels[s]}</Button>)}

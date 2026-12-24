@@ -43,16 +43,16 @@ export default function PaymentsPage() {
       <PageHeader title="Payments" description="What you earn from lending, what you pay to borrow, and what is still on hold." />
       <QueryView query={useMoneySummary()} loading={<LoadingBlock rows={1} className="h-44" />}>{(m) => (
         <>
-          <section className="grid gap-8 rounded-2xl bg-navy p-6 text-white sm:grid-cols-[1.4fr_1fr] sm:p-8">
+          <section className="grid gap-8 rounded-2xl bg-panel p-6 text-on-panel sm:grid-cols-[1.4fr_1fr] sm:p-8">
             <div>
-              <h2 className="text-base font-medium tracking-normal text-white/75">Your balance</h2>
+              <h2 className="text-base font-medium tracking-normal text-on-panel/75">Your balance</h2>
               <p className="mt-2 text-5xl leading-none font-extrabold tracking-tight tabular-nums">{formatMoney(m.balance)}</p>
               <Button className="mt-6" disabled={m.balance === 0} onClick={() => setWithdrawing(true)}>Withdraw</Button>
             </div>
-            <div className="border-white/15 max-sm:border-t max-sm:pt-6 sm:border-l sm:pl-8">
-              <p className="text-base font-medium text-white/75">On hold for you</p>
+            <div className="border-on-panel/15 max-sm:border-t max-sm:pt-6 sm:border-l sm:pl-8">
+              <p className="text-base font-medium text-on-panel/75">On hold for you</p>
               <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{formatMoney(m.held)}</p>
-              <p className="mt-3 text-sm leading-relaxed text-white/70">Borrowers have paid this. It joins your balance when you confirm each return.</p>
+              <p className="mt-3 text-sm leading-relaxed text-on-panel/70">Borrowers have paid this. It joins your balance when you confirm each return.</p>
             </div>
           </section>
           {withdrawing && <WithdrawDialog amount={m.balance} onClose={() => setWithdrawing(false)} />}

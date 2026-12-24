@@ -56,16 +56,16 @@ export default function HomePage() {
   const section = 'py-12 sm:py-16';
   return (
     <div ref={root}>
-      <section className="relative isolate min-h-[46rem] overflow-hidden bg-navy pb-80 text-white sm:min-h-[max(47rem,100svh)]">
+      <section className="relative isolate min-h-[46rem] overflow-hidden bg-panel pb-80 text-on-panel sm:min-h-[max(47rem,100svh)]">
         <Scene className="-z-10" />
         <Container className="pt-28 sm:pt-32">
-          <PillBadge onDark icon={<Sparkles size={14} />}>Lend and borrow close to home</PillBadge>
+          <PillBadge onPanel icon={<Sparkles size={14} />}>Lend and borrow close to home</PillBadge>
           <h1 className="mt-6 text-[clamp(2.4rem,5vw,3.9rem)]">
             <span className="hero-line"><span>Lend what you own.</span></span>
-            <span className="hero-line"><span className="text-sweep-light">Earn extra money.</span></span>
+            <span className="hero-line"><span className="text-sweep">Earn extra money.</span></span>
             <span className="hero-line"><span>Borrow, don’t buy.</span></span>
           </h1>
-          <p className="mt-5 max-w-md text-lg leading-relaxed text-white/80">Your camera, drill or tent can earn while you’re not using it. And a neighbour gets it for a few days, at a fraction of the shop price.</p>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-on-panel/80">Your camera, drill or tent can earn while you’re not using it. And a neighbour gets it for a few days, at a fraction of the shop price.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink to="/browse" size="lg">Browse items<ArrowRight size={18} /></ButtonLink>
             <ButtonLink to={user ? '/items/new' : '/register'} size="lg" variant="glass">{user ? 'List an item' : 'Start earning'}</ButtonLink>
