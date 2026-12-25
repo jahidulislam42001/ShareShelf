@@ -22,11 +22,11 @@ Mutations go through `useApiMutation`, which refreshes the affected queries and 
 
 ## Sessions and roles
 
-The token is kept for the browser tab, or longer when the person chooses “Remember me”. A 401 ends the session everywhere and clears cached data. `RequireAuth` and `RequireRole` decide which pages open. They are a convenience only: the server must check every request.
+The token is kept for the browser tab, or longer when the person chooses “Remember me”. A 401 ends the session everywhere and clears cached data. `RequireAuth` and `RequireRole` decide which pages open. `StudentsOnly` sends admins without a student ID to the admin dashboard. They are a convenience only: the server must check every request.
 
 ## The simulated backend
 
-`src/mocks` replaces the Axios adapter, so the rest of the app cannot tell the difference. `main.tsx` is the only application file that loads it, and only when `VITE_USE_MOCKS=true`. Data is stored in the browser under `shareshelf.mockdb.v4`.
+`src/mocks` replaces the Axios adapter, so the rest of the app cannot tell the difference. `main.tsx` is the only application file that loads it, and only when `VITE_USE_MOCKS=true`. Data is stored in the browser under `shareshelf.mockdb.v5`.
 
 ## Borrowing steps
 
@@ -42,4 +42,4 @@ Prices are formatted in `shared/lib/money.ts`. Everything about paying is in `fe
 
 ## Tests
 
-Tests render the whole application at a path with the simulated backend behind it, then act as a person would. They cover registration, student ID checks, who can see an ID, login, route protection, roles, form checks, memberships, listings, search, borrowing from request to review, date conflicts, administration and API errors.
+Tests render the whole application at a path with the simulated backend behind it, then act as a person would. They cover registration, student ID checks, who can see an ID, login, route protection, roles, form checks, memberships, listings, search, borrowing from request to review, date conflicts, messages, deposits, admin accounts, administration and API errors.

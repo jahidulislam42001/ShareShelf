@@ -1,4 +1,4 @@
-import { db, newId, now, type UserRow } from '../db';
+import { db, newId, now, type AdminRequestRow, type EmailPurpose, type UserRow } from '../db';
 import { academicYears, isUniversityEmail, university, universityEmailMessage } from '@/shared/config/university';
 import { findArea, isBlocked, toCurrentUser, toItemSummary, toPublicProfile, toReview, findUser, canView, notify, userRef } from '../mappers';
 import { HttpError, conflict, forbidden, invalid, paginate, route } from '../server';
@@ -9,22 +9,25 @@ function checkPassword(value: string, field = 'password') {
   if (value.length < 8 || !/[a-z]/i.test(value) || !/\d/.test(value)) throw invalid(field, 'Use at least 8 characters with a letter and a number.');
   return value;
 }
-function sendEmail(user: UserRow, purpose: 'VERIFY' | 'RESET') {
+function sendEmail(to: { email: string; fullName: string }, purpose: 'VERIFY' | 'RESET') {
   const token = newId();
   const verify = purpose === 'VERIFY';
   db.emails.unshift({
-    id: newId(), to: user.email, purpose, token, used: false, createdAt: now(), subject: verify ? 'Confirm your email address' : 'Choose a new password',
-    body: verify ? `Hi ${user.fullName}, open the link to confirm this address.` : 'Open the link to choose a new password. If you didn’t ask for this, ignore it.',
+    id: newId(), to: to.email, purpose, token, used: false, createdAt: now(), subject: verify ? 'Confirm your email address' : 'Choose a new password',
+    body: verify ? `Hi ${to.fullName}, open the link to confirm this address.` : 'Open the link to choose a new password. If you didn’t ask for this, ignore it.',
     link: `/${verify ? 'verify-email' : 'reset-password'}?token=${token}`,
   });
 }
-function useToken(token: unknown, purpose: 'VERIFY' | 'RESET') {
+function useToken<T extends { email: string }>(token: unknown, purpose: EmailPurpose, people: T[]): T {
   const email = db.emails.find((e) => e.token === token && e.purpose === purpose && !e.used);
-  const user = email && db.users.find((u) => u.email === email.to);
+  const user = email && people.find((u) => u.email === email.to);
   if (!email || !user) throw new HttpError(400, 'INVALID_TOKEN', 'This link has expired or was already used. Request a new one.');
   email.used = true;
   return user;
 }
+
+const emailInUse = (email: string) => db.users.some((u) => u.email === email) || db.adminRequests.some((r) => r.email === email && r.status === 'PENDING');
+const taken = (message: string) => new HttpError(409, 'EMAIL_TAKEN', message, [{ field: 'email', message }]);
 
 route('POST', '/auth/register', ({ body }) => {
   const fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
@@ -38,7 +41,7 @@ route('POST', '/auth/register', ({ body }) => {
   const academicYear = oneOf(body, 'academicYear', academicYears);
   const department = findArea(text(body, 'departmentId', { label: 'Your department' }));
   if (!department.active || department.type !== 'DEPARTMENT') throw invalid('departmentId', 'Choose your department.');
-  if (db.users.some((u) => u.email === email)) throw new HttpError(409, 'EMAIL_TAKEN', 'An account with this email already exists.', [{ field: 'email', message: 'An account with this email already exists.' }]);
+  if (emailInUse(email)) throw taken('An account with this email already exists.');
   if (db.users.some((u) => u.student?.studentId === studentId)) throw new HttpError(409, 'STUDENT_ID_TAKEN', 'This student ID already has an account.', [{ field: 'studentId', message: 'This student ID already has an account.' }]);
   const user: UserRow = { id: newId(), fullName, email, password, phone: null, bio: '', avatarUrl: null, role: 'MEMBER', status: 'ACTIVE', emailVerified: false, preferredAreaIds: [], moderatedAreaIds: [], createdAt: now(),
     student: { studentId, departmentId: department.id, academicYear, status: 'MISSING', photoUrl: null, submittedAt: null, verifiedAt: null, rejectionReason: null } };
@@ -48,17 +51,44 @@ route('POST', '/auth/register', ({ body }) => {
   // The verification token is never part of the response: it only travels by email.
   return { email };
 });
+/** Anyone can ask to become an administrator, but this creates no account: another administrator has to approve first. */
+route('POST', '/auth/admin-requests', ({ body }) => {
+  const fullName = text(body, 'fullName', { min: 2, max: 80, label: 'Your name' });
+  const email = text(body, 'email', { label: 'Email' }).toLowerCase();
+  if (!EMAIL.test(email)) throw invalid('email', 'Enter a valid email address.');
+  const position = text(body, 'position', { min: 2, max: 80, label: 'Your position' });
+  const reason = text(body, 'reason', { min: 10, max: 500, label: 'The reason' });
+  const password = checkPassword(text(body, 'password', { label: 'Password' }));
+  if (emailInUse(email)) throw taken('This email already has an account or an open request.');
+  const row: AdminRequestRow = { id: newId(), fullName, email, password, position, reason, emailVerified: false, status: 'PENDING', createdAt: now() };
+  db.adminRequests = [...db.adminRequests.filter((r) => r.email !== email), row]; // A new request replaces one that was declined.
+  sendEmail(row, 'VERIFY');
+  db.users.filter((u) => u.role === 'ADMIN' && u.status === 'ACTIVE').forEach((u) => notify(u.id, 'ADMIN_REQUEST', `${fullName} asks to become an administrator`, position, '/admin/admins'));
+  return { email };
+});
 route('POST', '/auth/login', ({ body }) => {
-  const user = db.users.find((u) => u.email === String(body.email ?? '').trim().toLowerCase());
+  const email = String(body.email ?? '').trim().toLowerCase();
+  const user = db.users.find((u) => u.email === email);
+  const request = db.adminRequests.find((r) => r.email === email);
+  if (!user && request && request.password === body.password) {
+    if (request.status === 'REJECTED') throw new HttpError(403, 'ADMIN_DECLINED', 'Your request for an admin account was declined. The email we sent you says why.');
+    throw new HttpError(403, 'ADMIN_PENDING', request.emailVerified ? 'An administrator still has to approve your account. We’ll email you the answer.' : 'Confirm your email first. After that, an administrator approves your account.');
+  }
   if (!user || user.password !== body.password) throw new HttpError(401, 'BAD_CREDENTIALS', 'The email or password is not correct.');
-  if (user.status !== 'ACTIVE') throw new HttpError(403, 'ACCOUNT_SUSPENDED', 'This account is not active. Contact support for help.');
+  if (user.status !== 'ACTIVE') throw new HttpError(403, 'ACCOUNT_SUSPENDED', 'An administrator suspended this account.');
+  // Asked for by the admin side of the login page, so nobody lands on the wrong side by accident.
+  if (body.asAdmin === true && user.role !== 'ADMIN') throw new HttpError(403, 'NOT_ADMIN', 'This isn’t an admin account. Choose “As student” to log in.');
   const accessToken = newId();
   db.sessions.push({ token: accessToken, userId: user.id });
   return { accessToken, user: toCurrentUser(user) };
 });
 route('POST', '/auth/logout', ({ user }) => { db.sessions = db.sessions.filter((s) => s.userId !== user.id); });
 route('GET', '/auth/me', ({ user }) => toCurrentUser(user));
-route('POST', '/auth/verify-email', ({ body }) => { useToken(body.token, 'VERIFY').emailVerified = true; });
+route('POST', '/auth/verify-email', ({ body }) => {
+  const person = useToken<UserRow | AdminRequestRow>(body.token, 'VERIFY', [...db.users, ...db.adminRequests]);
+  person.emailVerified = true;
+  return { admin: !('role' in person) };
+});
 route('POST', '/auth/resend-verification', ({ user }) => {
   if (user.emailVerified) throw conflict('ALREADY_VERIFIED', 'Your email is already confirmed.');
   sendEmail(user, 'VERIFY');
@@ -69,7 +99,7 @@ route('POST', '/auth/forgot-password', ({ body }) => {
 });
 route('POST', '/auth/reset-password', ({ body }) => {
   const password = checkPassword(text(body, 'password', { label: 'Password' }));
-  const user = useToken(body.token, 'RESET');
+  const user = useToken(body.token, 'RESET', db.users);
   user.password = password;
   db.sessions = db.sessions.filter((s) => s.userId !== user.id);
 });

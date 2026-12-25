@@ -5,7 +5,7 @@ import type {
 import { university } from '@/shared/config/university';
 
 export const conditionLabels: Record<ItemCondition, string> = { NEW: 'New', LIKE_NEW: 'Like new', GOOD: 'Good', FAIR: 'Fair' };
-export const listingStatusLabels: Record<ListingStatus, string> = { DRAFT: 'Draft', AVAILABLE: 'Available', PAUSED: 'Paused', ARCHIVED: 'Archived' };
+export const listingStatusLabels: Record<ListingStatus, string> = { DRAFT: 'Draft', AVAILABLE: 'Available', PAUSED: 'Paused', ARCHIVED: 'Archived', REMOVED: 'Taken down' };
 export const visibilityLabels: Record<ItemVisibility, string> = {
   UNIVERSITY: `Everyone at ${university.shortName}`, GROUP: 'One department or club', SELECTED_GROUPS: 'Departments and clubs I choose',
 };
@@ -29,6 +29,9 @@ export const paymentMethodLabels: Record<PaymentMethod | PayoutMethod, string> =
 export const roleLabels: Record<Role, string> = { MEMBER: 'Student', MODERATOR: 'Student moderator', ADMIN: 'Administrator' };
 export const studentIdStatusLabels: Record<StudentIdStatus, string> = { MISSING: 'ID not sent', PENDING: 'ID being checked', VERIFIED: 'Verified student', REJECTED: 'ID not accepted' };
 export const accountStatusLabels: Record<AccountStatus, string> = { ACTIVE: 'Active', SUSPENDED: 'Suspended', DEACTIVATED: 'Deactivated' };
+
+/** USER_ROLE_CHANGED becomes User role changed. */
+export const auditActionLabel = (action: string) => { const text = action.replaceAll('_', ' ').toLowerCase().replace(/\bid\b/, 'ID'); return text.charAt(0).toUpperCase() + text.slice(1); };
 
 export const optionsOf = <K extends string>(labels: Record<K, string>) =>
   (Object.entries(labels) as [K, string][]).map(([value, label]) => ({ value, label }));

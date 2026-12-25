@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { IdCard } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { useAreas } from '@/features/areas/hooks/useAreas';
@@ -11,12 +12,19 @@ import { useApiMutation } from '@/shared/hooks/useApiMutation';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 import { applyFieldErrors } from '@/shared/lib/fieldErrors';
 import { authApi } from '../api/authApi';
+import { AccountSwitch, useAdminSide } from '../components/AccountSwitch';
 import { AuthShell } from '../components/AuthShell';
 import { PasswordStrength } from '../components/PasswordStrength';
 import { registerSchema, type RegisterForm } from '../schemas';
+import { AdminRequest } from './AdminRequest';
 
 export default function RegisterPage() {
-  useDocumentTitle('Create your student account');
+  const [admin, chooseSide] = useAdminSide();
+  useDocumentTitle(admin ? 'Ask for an admin account' : 'Create your student account');
+  const accountSwitch = <AccountSwitch label="Sign up as" admin={admin} onChange={chooseSide} />;
+  return admin ? <AdminRequest accountSwitch={accountSwitch} /> : <StudentSignUp accountSwitch={accountSwitch} />;
+}
+function StudentSignUp({ accountSwitch }: { accountSwitch: ReactNode }) {
   const areas = useAreas();
   const departments = (areas.data ?? []).filter((a) => a.type === 'DEPARTMENT');
   const { register, handleSubmit, setError, watch, formState: { errors } } = useForm<RegisterForm>({
@@ -39,6 +47,7 @@ export default function RegisterPage() {
   return (
     <AuthShell title="Create your student account" intro={`For ${university.shortName} students. One account to lend and to borrow.`} headline="Lend what you own. Borrow what you’d rather not buy." card={card} switchTo={<><span className="max-sm:hidden">Already a member? </span>{logIn}</>}>
       <form onSubmit={submit} noValidate className="space-y-5">
+        {accountSwitch}
         <TextField label="Full name" autoComplete="name" placeholder="As on your student ID" error={errors.fullName?.message} {...register('fullName')} />
         <div className="grid gap-5 sm:grid-cols-2">
           <TextField label="Student ID" inputMode="numeric" autoComplete="off" maxLength={10} placeholder="0112430000" hint={university.studentIdHint} error={errors.studentId?.message} {...register('studentId')} />

@@ -3,8 +3,8 @@ import { CalendarDays, Handshake, HandCoins, Tag } from 'lucide-react';
 const steps = [
   { icon: <Tag size={22} />, title: 'List it or find it', text: 'Owners add photos and a daily price. Borrowers search their own department first.' },
   { icon: <CalendarDays size={22} />, title: 'Pick the days', text: 'Choose dates in the calendar and see the full price. The owner approves, and sees your verified student ID.' },
-  { icon: <HandCoins size={22} />, title: 'Pay and collect', text: 'Pay on ShareShelf, then meet on campus and check the item together.' },
-  { icon: <Handshake size={22} />, title: 'Return and review', text: 'Bring it back on time. The owner confirms, gets the money, and you review each other.' },
+  { icon: <HandCoins size={22} />, title: 'Pay and collect', text: 'Pay the rent and any deposit on ShareShelf, then meet on campus and check the item together.' },
+  { icon: <Handshake size={22} />, title: 'Return and review', text: 'Bring it back on time. The owner gets paid, your deposit comes back, and you review each other.' },
 ];
 export const StepCards = () => (
   <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

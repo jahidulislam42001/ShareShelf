@@ -17,10 +17,19 @@ export const registerSchema = z.object({
   confirmPassword: z.string(),
   studentConfirmed: z.boolean().refine(Boolean, `ShareShelf is for current ${university.shortName} students aged 18 or over.`),
 }).refine(matching, mismatch);
+export const adminRequestSchema = z.object({
+  fullName: z.string().trim().min(2, 'Enter your full name.').max(80, 'Use at most 80 characters.'),
+  email: emailSchema,
+  position: z.string().trim().min(2, 'Enter your position.').max(80, 'Use at most 80 characters.'),
+  reason: z.string().trim().min(10, 'Tell us in at least 10 characters.').max(500, 'Use at most 500 characters.'),
+  password: passwordSchema,
+  confirmPassword: z.string(),
+}).refine(matching, mismatch);
 export const forgotSchema = z.object({ email: emailSchema });
 export const resetSchema = z.object({ password: passwordSchema, confirmPassword: z.string() }).refine(matching, mismatch);
 
 export type LoginForm = z.infer<typeof loginSchema>;
 export type RegisterForm = z.infer<typeof registerSchema>;
+export type AdminRequestForm = z.infer<typeof adminRequestSchema>;
 export type ForgotForm = z.infer<typeof forgotSchema>;
 export type ResetForm = z.infer<typeof resetSchema>;

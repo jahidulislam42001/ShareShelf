@@ -40,12 +40,12 @@ function ProfileView({ profile: p }: { profile: PublicProfile }) {
             <div className="mt-3 flex flex-wrap items-center gap-3"><Rating value={p.averageRating} count={p.reviewCount} />{p.studentVerified && <Badge tone="success"><BadgeCheck size={13} />Verified student</Badge>}{p.blockedByMe && <Badge tone="danger">Blocked by you</Badge>}</div>
             {p.bio && <p className="mt-4 max-w-xl leading-relaxed">{p.bio}</p>}
           </div>
-          {user && user.id !== p.id && <div className="flex gap-2">
+          {user?.student && user.id !== p.id && <div className="flex gap-2">
             {p.blockedByMe ? <Button variant="outline" size="sm" loading={unblock.isPending} onClick={() => unblock.mutate(p.id)}>Unblock</Button> : <Button variant="ghost" size="sm" icon={<Ban size={15} />} onClick={() => setDialog('block')}>Block</Button>}
             <Button variant="ghost" size="sm" icon={<Flag size={15} />} onClick={() => setDialog('report')}>Report</Button></div>}
         </div>
         <dl className="mt-7 grid grid-cols-2 gap-5 border-t border-border pt-6 text-sm sm:grid-cols-4">
-          {[['Completed lendings', p.completedLendings], ['Completed borrowings', p.completedBorrowings], ['Studies', [p.department, p.academicYear].filter(Boolean).join(', ') || 'Staff account'], ['Member since', formatInstantDate(p.createdAt)]].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-1 font-semibold text-xl">{v}</dd></div>)}
+          {[['Completed lendings', p.completedLendings], ['Completed borrowings', p.completedBorrowings], ['Studies', [p.department, p.academicYear].filter(Boolean).join(', ') || 'Admin account'], ['Member since', formatInstantDate(p.createdAt)]].map(([k, v]) => <div key={k}><dt className="text-muted">{k}</dt><dd className="mt-1 font-semibold text-xl">{v}</dd></div>)}
         </dl>
         {p.communities.length > 1 && <p className="mt-5 text-sm text-muted">Also in {p.communities.filter((c) => c.id !== p.primaryArea?.id).map((c, i) => <span key={c.id}>{i > 0 && ', '}<Link to={`/communities/${c.id}`} className="text-text underline decoration-border underline-offset-4 hover:text-accent">{c.name}</Link></span>)}</p>}
       </Card>

@@ -16,7 +16,7 @@ import { plural } from '@/shared/utils/plural';
 import { useMyItems, useSetListingStatus } from '../hooks/useItems';
 
 type Filter = 'ALL' | ListingStatus;
-const tabs: { value: Filter; label: string }[] = [{ value: 'ALL', label: 'All' }, { value: 'AVAILABLE', label: 'Available' }, { value: 'PAUSED', label: 'Paused' }, { value: 'DRAFT', label: 'Drafts' }, { value: 'ARCHIVED', label: 'Archived' }];
+const tabs: { value: Filter; label: string }[] = [{ value: 'ALL', label: 'All' }, { value: 'AVAILABLE', label: 'Available' }, { value: 'PAUSED', label: 'Paused' }, { value: 'DRAFT', label: 'Drafts' }, { value: 'ARCHIVED', label: 'Archived' }, { value: 'REMOVED', label: 'Taken down' }];
 export default function MyItemsPage() {
   useDocumentTitle('My items');
   const [filter, setFilter] = useState<Filter>('ALL');
@@ -39,13 +39,13 @@ export default function MyItemsPage() {
                   <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted"><ListingBadge status={item.status} />{item.area.name}, {plural(item.requestCount, 'request')}</p>
                   <p className="mt-1.5 text-sm"><span className="font-semibold">{formatMoney(item.pricePerDay)}</span><span className="text-muted"> a day{item.earned > 0 && ', '}</span>{item.earned > 0 && <span className="font-medium text-success">{formatMoney(item.earned)} earned</span>}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {item.status === 'REMOVED' ? <ButtonLink to={`/items/${item.id}`} variant="outline" size="sm">See why</ButtonLink> : <div className="flex flex-wrap gap-2">
                   {item.status !== 'ARCHIVED' && <ButtonLink to={`/items/${item.id}/edit`} variant="outline" size="sm">Edit</ButtonLink>}
                   {item.status === 'AVAILABLE' && <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: 'PAUSED' })}>Pause</Button>}
                   {item.status === 'PAUSED' && <Button size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: 'AVAILABLE' })}>Resume</Button>}
                   {item.status === 'DRAFT' && <Button size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: 'AVAILABLE' })}>Publish</Button>}
                   {item.status === 'ARCHIVED' ? <Button variant="outline" size="sm" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: 'PAUSED' })}>Restore</Button> : <Button variant="ghost" size="sm" onClick={() => setArchiving(item)}>Archive</Button>}
-                </div>
+                </div>}
               </li>
             ))}</ul>
             <Pagination page={data} onChange={setPage} />

@@ -1,7 +1,7 @@
 import { rangesOverlap, today } from '@/shared/lib/dates';
 import { formatMoney, rentalTotal } from '@/shared/lib/money';
 import type {
-  AdminUser, Area, AreaRef, BlockedPeriod, BorrowingDetail, BorrowingStatus, BorrowingSummary, Category, Community, CommunityDetail, CurrentUser, ItemDetail,
+  AdminListing, AdminUser, Area, AreaRef, BlockedPeriod, BorrowingDetail, BorrowingStatus, BorrowingSummary, Category, Community, CommunityDetail, CurrentUser, ItemDetail,
   ItemSummary, Membership, MoneySummary, MyItem, NotificationType, Proximity, PublicProfile, Report, Review, StudentIdentity, StudentIdReview, StudentRecord, Transaction, TransactionKind, UserRef,
 } from '@/shared/types/domain';
 import { db, newId, now, type AreaRow, type BorrowingRow, type CategoryRow, type ItemRow, type ReportRow, type ReviewRow, type UserRow } from './db';
@@ -101,7 +101,8 @@ export function toAdminUser(u: UserRow): AdminUser {
 /** Visitors only see listings shared with the whole university. */
 export function canView(item: ItemRow, viewer: UserRow | null): boolean {
   if (viewer && (viewer.id === item.ownerId || viewer.role === 'ADMIN')) return true;
-  if (item.status !== 'AVAILABLE') return false;
+  // A suspended owner can't answer requests, so their things leave the shelf until the account is back.
+  if (item.status !== 'AVAILABLE' || findUser(item.ownerId).status !== 'ACTIVE') return false;
   if (viewer && isBlocked(viewer.id, item.ownerId)) return false;
   if (item.visibility === 'UNIVERSITY' && !viewer) return true;
   if (!viewer) return false;
@@ -114,7 +115,7 @@ export function canView(item: ItemRow, viewer: UserRow | null): boolean {
 export function findItem(id: string, viewer: UserRow | null): ItemRow {
   const row = db.items.find((i) => i.id === id);
   // Someone who already borrowed the item can still open it after it is paused or archived.
-  if (!row || !(canView(row, viewer) || (viewer && db.borrowings.some((b) => b.itemId === id && b.borrowerId === viewer.id)))) throw notFound('This item');
+  if (!row || !(canView(row, viewer) || (viewer && moderates(viewer, row.areaId)) || (viewer && db.borrowings.some((b) => b.itemId === id && b.borrowerId === viewer.id)))) throw notFound('This item');
   return row;
 }
 export const HOLDS: BorrowingStatus[] = ['APPROVED', 'HANDOVER_PENDING', 'BORROWED', 'RETURN_REQUESTED', 'DISPUTED'];
@@ -139,7 +140,7 @@ export const toCategory = (c: CategoryRow): Category => ({ ...categoryRef(c), ac
 export function toItemSummary(row: ItemRow, viewer: UserRow | null): ItemSummary {
   return {
     id: row.id, title: row.title, category: categoryRef(findCategory(row.categoryId)), condition: row.condition, status: row.status, area: areaRef(findArea(row.areaId)),
-    owner: userRef(row.ownerId), ownerRating: averageRating(row.ownerId), coverImageUrl: row.images[0]?.url ?? null, maxBorrowDays: row.maxBorrowDays, pricePerDay: row.pricePerDay, purchasePrice: row.purchasePrice,
+    owner: userRef(row.ownerId), ownerRating: averageRating(row.ownerId), coverImageUrl: row.images[0]?.url ?? null, maxBorrowDays: row.maxBorrowDays, pricePerDay: row.pricePerDay, deposit: row.deposit, purchasePrice: row.purchasePrice,
     availableToday: row.status === 'AVAILABLE' && !hasConflict(row.id, today(), today()), proximity: proximityOf(row.areaId, viewer),
     savedByMe: !!viewer && db.saved.some((s) => s.userId === viewer.id && s.itemId === row.id), requestCount: db.borrowings.filter((b) => b.itemId === row.id).length, createdAt: row.createdAt,
   };
@@ -147,6 +148,11 @@ export function toItemSummary(row: ItemRow, viewer: UserRow | null): ItemSummary
 export const toItemDetail = (row: ItemRow, viewer: UserRow | null): ItemDetail => ({
   ...toItemSummary(row, viewer), description: row.description, instructions: row.instructions, visibility: row.visibility,
   visibleAreas: row.visibleAreaIds.map((id) => areaRef(findArea(id))), images: row.images,
+  removalReason: viewer && (viewer.id === row.ownerId || moderates(viewer, row.areaId)) ? row.removalReason : null,
+});
+export const toAdminListing = (row: ItemRow): AdminListing => ({
+  id: row.id, title: row.title, categorySlug: findCategory(row.categoryId).slug, coverImageUrl: row.images[0]?.url ?? null, owner: userRef(row.ownerId), area: areaRef(findArea(row.areaId)),
+  status: row.status, pricePerDay: row.pricePerDay, removalReason: row.removalReason, createdAt: row.createdAt,
 });
 
 /* ---------- Borrowing ---------- */
@@ -154,37 +160,47 @@ export const totalOf = (b: BorrowingRow) => rentalTotal(b.pricePerDay, b.startDa
 const sum = (rows: BorrowingRow[]) => rows.reduce((total, b) => total + totalOf(b), 0);
 const isReleased = (b: BorrowingRow) => b.payment?.status === 'RELEASED';
 const wasBorrowed = (b: BorrowingRow) => !!b.handover?.borrowerConfirmedAt && b.status !== 'CANCELLED';
-/** Money leaves the site's hands here: to the owner after a return, or back to the borrower after a cancellation. */
-export function settlePayment(b: BorrowingRow): void {
+const kept = (rows: BorrowingRow[]) => rows.reduce((total, b) => total + (b.payment?.depositKept ?? 0), 0);
+/** Money leaves the site's hands here. After a return the owner gets the rent and the borrower the deposit, except what a moderator kept back. After a cancellation the borrower gets everything. */
+export function settlePayment(b: BorrowingRow, depositKept = 0): void {
   if (b.payment?.status !== 'HELD' || (b.status !== 'RETURNED' && b.status !== 'CANCELLED')) return;
   const released = b.status === 'RETURNED';
-  Object.assign(b.payment, { status: released ? 'RELEASED' : 'REFUNDED', settledAt: now() });
-  const amount = formatMoney(b.payment.amount);
-  if (released) notify(b.ownerId, 'PAYMENT', `You earned ${amount}`, 'It is in your balance now.', '/payments');
-  else notify(b.borrowerId, 'PAYMENT', `${amount} was refunded`, 'You got the full amount back.', '/payments');
+  Object.assign(b.payment, { status: released ? 'RELEASED' : 'REFUNDED', depositKept: released ? depositKept : 0, settledAt: now() });
+  const { amount, deposit } = b.payment;
+  if (!released) return notify(b.borrowerId, 'PAYMENT', `${formatMoney(amount + deposit)} was refunded`, 'You got the full amount back.', '/payments');
+  notify(b.ownerId, 'PAYMENT', `You earned ${formatMoney(amount + depositKept)}`, depositKept ? `That includes ${formatMoney(depositKept)} of the deposit.` : 'It is in your balance now.', '/payments');
+  if (deposit > depositKept) notify(b.borrowerId, 'PAYMENT', `Your ${formatMoney(deposit - depositKept)} deposit is back`, depositKept ? `The owner got ${formatMoney(depositKept)} of it for the damage.` : 'You got all of it back.', '/payments');
 }
 export const toMyItem = (row: ItemRow, viewer: UserRow): MyItem => ({ ...toItemSummary(row, viewer), earned: sum(db.borrowings.filter((b) => b.itemId === row.id && isReleased(b))) });
 export function toMoneySummary(userId: string): MoneySummary {
   const lent = db.borrowings.filter((b) => b.ownerId === userId);
   const borrowed = db.borrowings.filter((b) => b.borrowerId === userId && wasBorrowed(b));
   const known = db.items.filter((i) => i.purchasePrice !== null && borrowed.some((b) => b.itemId === i.id));
-  const earned = sum(lent.filter(isReleased));
+  const earned = sum(lent.filter(isReleased)) + kept(lent);
   const paidForKnown = sum(borrowed.filter((b) => known.some((i) => i.id === b.itemId)));
   return {
     earned, held: sum(lent.filter((b) => b.payment?.status === 'HELD')),
     balance: earned - db.withdrawals.filter((w) => w.userId === userId).reduce((total, w) => total + w.amount, 0),
-    spent: sum(db.borrowings.filter((b) => b.borrowerId === userId && b.payment && b.payment.status !== 'REFUNDED')),
+    spent: sum(db.borrowings.filter((b) => b.borrowerId === userId && b.payment && b.payment.status !== 'REFUNDED')) + kept(db.borrowings.filter((b) => b.borrowerId === userId)),
+    deposits: db.borrowings.reduce((total, b) => total + (b.borrowerId === userId && b.payment?.status === 'HELD' ? b.payment.deposit : 0), 0),
     saved: Math.max(0, known.reduce((total, i) => total + (i.purchasePrice ?? 0), 0) - paidForKnown),
   };
 }
 export function toTransactions(userId: string): Transaction[] {
   const loans = db.borrowings.flatMap((b): Transaction[] => {
     if (!b.payment || (b.borrowerId !== userId && b.ownerId !== userId)) return [];
-    const { amount, method, status, paidAt, settledAt } = b.payment;
+    const { amount, deposit, depositKept, method, status, paidAt, settledAt } = b.payment;
+    const settled = settledAt ?? paidAt;
     const borrowing = { id: b.id, itemTitle: db.items.find((i) => i.id === b.itemId)?.title ?? 'Removed item' };
-    const line = (kind: TransactionKind, createdAt: string, shown: Transaction['method'] = null): Transaction => ({ id: `${b.id}-${kind}`, kind, amount, method: shown, borrowing, createdAt });
-    if (b.ownerId === userId) return status === 'REFUNDED' ? [] : [status === 'RELEASED' ? line('EARNING', settledAt ?? paidAt) : line('HELD', paidAt)];
-    return [line('PAYMENT', paidAt, method), ...(status === 'REFUNDED' ? [line('REFUND', settledAt ?? paidAt, method)] : [])];
+    const line = (kind: TransactionKind, value: number, createdAt: string, shown: Transaction['method'] = null): Transaction => ({ id: `${b.id}-${kind}`, kind, amount: value, method: shown, borrowing, createdAt });
+    if (b.ownerId === userId) {
+      if (status !== 'RELEASED') return status === 'HELD' ? [line('HELD', amount, paidAt)] : [];
+      return [line('EARNING', amount, settled), ...(depositKept ? [line('COMPENSATION', depositKept, settled)] : [])];
+    }
+    return [
+      line('PAYMENT', amount + deposit, paidAt, method), ...(status === 'REFUNDED' ? [line('REFUND', amount + deposit, settled, method)] : []),
+      ...(status === 'RELEASED' && deposit > depositKept ? [line('DEPOSIT_RETURN', deposit - depositKept, settled, method)] : []),
+    ];
   });
   const withdrawn = db.withdrawals.filter((w) => w.userId === userId).map(({ id, amount, method, createdAt }): Transaction => ({ id, kind: 'WITHDRAWAL', amount, method, borrowing: null, createdAt }));
   return [...loans, ...withdrawn].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -195,7 +211,7 @@ export function toBorrowingSummary(b: BorrowingRow): BorrowingSummary {
   return {
     id: b.id, item: { id: item.id, title: item.title, coverImageUrl: item.images[0]?.url ?? null, category: categoryRef(findCategory(item.categoryId)), area: areaRef(findArea(item.areaId)) },
     borrower: userRef(b.borrowerId), owner: userRef(b.ownerId), startDate: b.startDate, returnDate: b.returnDate, status: b.status,
-    overdue: b.status === 'BORROWED' && b.returnDate < today(), pricePerDay: b.pricePerDay, totalPrice: totalOf(b), payment: b.payment, createdAt: b.createdAt,
+    overdue: b.status === 'BORROWED' && b.returnDate < today(), pricePerDay: b.pricePerDay, totalPrice: totalOf(b), deposit: b.deposit, payment: b.payment, createdAt: b.createdAt,
   };
 }
 /** The owner can see who has their item while the loan runs. Staff see it only to settle a dispute, and the borrower never needs it. */
@@ -234,6 +250,12 @@ export function requireAdmin(user: UserRow): void {
   if (user.role !== 'ADMIN') throw forbidden('Only administrators can do this.');
 }
 export const moderates = (user: UserRow, areaId: string | null) => user.role === 'ADMIN' || (user.role === 'MODERATOR' && !!areaId && user.moderatedAreaIds.includes(areaId));
+/** The moderators of a group, or every administrator where a group has none. So nothing waits unseen. */
+export function staffFor(areaId: string | null): UserRow[] {
+  const active = db.users.filter((u) => u.status === 'ACTIVE');
+  const moderators = active.filter((u) => u.role === 'MODERATOR' && moderates(u, areaId));
+  return moderators.length ? moderators : active.filter((u) => u.role === 'ADMIN');
+}
 export function requireStaff(user: UserRow): void {
   if (user.role === 'MEMBER') throw forbidden('Only moderators and administrators can do this.');
 }

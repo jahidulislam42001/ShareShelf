@@ -8,7 +8,7 @@ export const DEMO_PASSWORD = 'Sharing-2026';
 export const demoAccounts = [
   { label: 'Student', email: 'nadia@example.test' },
   { label: 'Student moderator', email: 'farhan@example.test' },
-  { label: 'Administrator', email: 'admin@example.test' },
+  { label: 'Admin', email: 'admin@example.test' },
 ];
 
 /** Readable, stable ids in UUID shape, so links to seeded records survive a reset. */
@@ -49,7 +49,7 @@ const area = (key: string) => areaIds[key] ?? '';
 const people: [string, string, string | null, string, string, Partial<UserRow>?][] = [
   ['Nadia Rahman', 'nadia@example.test', 'cse', '3rd year', '0119990001', { bio: 'I lend my calculator and borrow almost everything else.' }],
   ['Farhan Kabir', 'farhan@example.test', 'cse', '4th year', '0119990002', { bio: 'Student moderator and weekend photographer.', role: 'MODERATOR' }],
-  ['Platform Admin', 'admin@example.test', null, '', '', { bio: 'Checks student IDs and looks after the platform.', role: 'ADMIN' }],
+  ['Samira Haque', 'admin@example.test', null, '', '', { bio: 'Checks student IDs and looks after the platform.', role: 'ADMIN' }],
   ['Tahmina Akter', 'tahmina@example.test', 'eee', '2nd year', '0219990004', { bio: 'Circuits on weekdays, baking on Fridays.' }],
   ['Imran Hossain', 'imran@example.test', 'cse', '4th year', '0119990005', { bio: 'I repair things for fun. Ask me about drills.' }],
   ['Sadia Islam', 'sadia@example.test', 'ce', '3rd year', '0319990006', { bio: 'Civil engineering student and guitar beginner.' }],
@@ -96,10 +96,10 @@ const itemSeeds: ItemSeed[] = [
   [5, 6, 'cse', 'Handheld oscilloscope', 'Two channels, with probes and a charger. Please keep it in its case between lab sessions.', 2, 'GOOD', 'SELECTED_GROUPS'],
   [6, 10, 'ce', 'Keyboard with 61 keys', 'Touch-sensitive keys and a folding stand. Runs on mains power.', 14, 'GOOD', 'SELECTED_GROUPS'],
 ];
-/** Taka per day, and what the item costs to buy. Same order as itemSeeds. */
-const prices: [perDay: number, toBuy: number][] = [
-  [30, 2200], [600, 65000], [250, 9500], [100, 2500], [300, 18000], [200, 16000], [15, 1200], [200, 22000], [150, 7500], [80, 3500], [120, 6000], [400, 28000],
-  [40, 1800], [40, 1600], [350, 15000], [20, 3600], [250, 12000], [120, 4500], [100, 5200], [250, 11000], [100, 8000], [30, 1500], [200, 8500], [150, 14000],
+/** Taka per day, what the item costs to buy, and the deposit, if there is one. Same order as itemSeeds. */
+const prices: [perDay: number, toBuy: number, deposit?: number][] = [
+  [30, 2200], [600, 65000, 5000], [250, 9500, 1000], [100, 2500], [300, 18000, 2000], [200, 16000, 1500], [15, 1200], [200, 22000, 2000], [150, 7500, 800], [80, 3500, 300], [120, 6000], [400, 28000, 3000],
+  [40, 1800], [40, 1600], [350, 15000, 1500], [20, 3600], [250, 12000, 1500], [120, 4500], [100, 5200, 500], [250, 11000, 1000], [100, 8000], [30, 1500], [200, 8500, 1000], [150, 14000, 1500],
 ];
 const item = (n: number) => uid(4, n);
 
@@ -131,7 +131,7 @@ export function seed(): Database {
     id: item(i + 1), ownerId: user(owner), title, description, instructions: 'Please bring it back clean and in its case, and tell me early if your plans change.', categoryId: cat(category), condition,
     status: 'AVAILABLE' as ListingStatus, areaId: area(key), visibility,
     visibleAreaIds: visibility === 'SELECTED_GROUPS' ? [area('cse'), area('eee'), area('ce')] : [],
-    maxBorrowDays, pricePerDay: prices[i]?.[0] ?? 100, purchasePrice: prices[i]?.[1] ?? null, images: [], createdAt: ago(2 + ((i * 7) % 40)), ...extra,
+    maxBorrowDays, pricePerDay: prices[i]?.[0] ?? 100, deposit: prices[i]?.[2] ?? 0, purchasePrice: prices[i]?.[1] ?? null, images: [], removalReason: null, createdAt: ago(2 + ((i * 7) % 40)), ...extra,
   }));
 
   const borrowings: BorrowingRow[] = [];
@@ -143,7 +143,7 @@ export function seed(): Database {
   });
   /** Paid shortly after approval, and released once the item was back. */
   const paid = (itemNo: number, from: number, to: number, method: PaymentMethod, released = false): Payment => ({
-    method, status: released ? 'RELEASED' : 'HELD', amount: (prices[itemNo - 1]?.[0] ?? 0) * (to - from + 1), paidAt: ago(Math.max(0.2, 2 - from) * 0.7), settledAt: released ? ago(-to) : null,
+    method, status: released ? 'RELEASED' : 'HELD', amount: (prices[itemNo - 1]?.[0] ?? 0) * (to - from + 1), deposit: prices[itemNo - 1]?.[2] ?? 0, depositKept: 0, paidAt: ago(Math.max(0.2, 2 - from) * 0.7), settledAt: released ? ago(-to) : null,
   });
   const borrow = (itemNo: number, borrower: number, from: number, to: number, status: BorrowingStatus, message: string, extra: Partial<BorrowingRow> = {}) => {
     const row = items[itemNo - 1];
@@ -158,7 +158,7 @@ export function seed(): Database {
     if (status === 'RETURNED') events.push(event('RETURN_REQUESTED', 'Asked to return the item', borrower, -to), event('RETURNED', 'Confirmed the return', owner, -to));
     if (status === 'DISPUTED') events.push(event('DISPUTED', 'Raised a concern', owner, 1));
     borrowings.push({
-      id: uid(6, borrowings.length + 1), itemId: row.id, borrowerId: user(borrower), ownerId: row.ownerId, startDate: addDays(start, from), returnDate: addDays(start, to), pricePerDay: row.pricePerDay, status, message,
+      id: uid(6, borrowings.length + 1), itemId: row.id, borrowerId: user(borrower), ownerId: row.ownerId, startDate: addDays(start, from), returnDate: addDays(start, to), pricePerDay: row.pricePerDay, deposit: row.deposit, status, message,
       rejectionReason: null, disputeReason: null, handover: null, payment: null, events, createdAt: ago(asked), ...extra,
     });
   };
@@ -208,7 +208,17 @@ export function seed(): Database {
     ],
     blocks: [],
     saved: [{ userId: user(1), itemId: item(6), createdAt: ago(4) }, { userId: user(1), itemId: item(8), createdAt: ago(9) }],
-    auditLogs: [{ id: uid(14, 1), action: 'AREA_CREATED', detail: 'Created Debate Club', actorId: user(3), createdAt: ago(12) }],
+    auditLogs: [
+      { id: uid(14, 3), action: 'REPORT_UNDER_REVIEW', detail: 'Sadia Islam: Looking at the request history.', actorId: user(2), createdAt: ago(1) },
+      { id: uid(14, 2), action: 'STUDENT_ID_VERIFIED', detail: 'Jannat Ferdous', actorId: user(3), createdAt: ago(9) },
+      { id: uid(14, 1), action: 'AREA_CREATED', detail: 'Debate Club', actorId: user(3), createdAt: ago(12) },
+    ],
+    messages: [
+      { id: uid(15, 1), borrowingId: uid(6, 4), authorId: user(2), text: 'Hi Nadia, the projector was due yesterday. Can you bring it to the library today?', createdAt: ago(0, 11) },
+      { id: uid(15, 2), borrowingId: uid(6, 11), authorId: user(9), text: 'The handle is cracked near the grip. It wasn’t like that when I gave it to you.', createdAt: ago(1, 3) },
+      { id: uid(15, 3), borrowingId: uid(6, 11), authorId: user(10), text: 'I saw a thin line on it before the match and thought it was the old tape.', createdAt: ago(1, 2) },
+    ],
+    adminRequests: [{ id: uid(16, 1), fullName: 'Mahin Sarker', email: 'mahin@example.test', password: DEMO_PASSWORD, position: 'Student affairs volunteer', reason: 'I would like to help check student IDs before each trimester starts.', emailVerified: true, status: 'PENDING', createdAt: ago(0, 7) }],
     sessions: [], emails: [],
   };
 }

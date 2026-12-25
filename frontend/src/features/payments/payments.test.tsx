@@ -33,7 +33,7 @@ describe('paying for a loan', () => {
     await http.post(endpoints.borrowings.action(unpaid, 'pay'), { method: 'BKASH' });
     const { user } = renderApp(`/borrowings/${unpaid}`, 'nadia');
     await user.click(await screen.findByRole('button', { name: 'Cancel borrowing' }));
-    expect(await screen.findByText(/The full ৳2,400 goes back to you/)).toBeVisible();
+    expect(await screen.findByText(/The full ৳7,400 goes back to you/)).toBeVisible();
     await user.click(screen.getAllByRole('button', { name: 'Cancel borrowing' }).at(-1) as HTMLElement);
     await waitFor(() => expect(payment(unpaid)?.status).toBe('REFUNDED'));
     expect(await screen.findByText('Refunded')).toBeVisible();
@@ -43,6 +43,35 @@ describe('paying for a loan', () => {
     signIn('admin');
     await http.post(endpoints.moderation.resolveDispute(borrowingId(11)), { outcome: 'CANCELLED', note: 'The item was not usable.' });
     expect(payment(borrowingId(11))?.status).toBe('REFUNDED');
+  });
+});
+
+describe('the deposit', () => {
+  it('is part of what the borrower pays, and comes back after the return', async () => {
+    const { user } = renderApp(`/borrowings/${unpaid}`, 'nadia');
+    await user.click(await screen.findByRole('button', { name: 'Pay now' }));
+    await user.click(await screen.findByLabelText('Nagad'));
+    await user.click(screen.getByRole('button', { name: 'Pay ৳7,400' }));
+    await waitFor(() => expect(payment(unpaid)).toMatchObject({ status: 'HELD', amount: 2400, deposit: 5000 }));
+    const loan = db.borrowings.find((b) => b.id === unpaid);
+    if (loan) loan.status = 'RETURN_REQUESTED';
+    signIn('farhan');
+    await http.post(endpoints.borrowings.action(unpaid, 'confirm-return'));
+    expect(payment(unpaid)).toMatchObject({ status: 'RELEASED', depositKept: 0 });
+    signIn('nadia');
+    const history = await http.get<{ content: { kind: string; amount: number }[] }>(endpoints.payments.list);
+    expect(history.content).toContainEqual(expect.objectContaining({ kind: 'DEPOSIT_RETURN', amount: 5000 }));
+  });
+
+  it('can be shared with the owner by a moderator, up to its full amount', async () => {
+    const id = borrowingId(11);
+    const deposit = payment(id)?.deposit ?? 0;
+    expect(deposit).toBeGreaterThan(300);
+    signIn('admin');
+    const resolve = (keepDeposit: number) => http.post(endpoints.moderation.resolveDispute(id), { outcome: 'RETURNED', note: 'The handle has to be replaced.', keepDeposit });
+    await expect(resolve(deposit + 1)).rejects.toMatchObject({ status: 422 });
+    await resolve(300);
+    expect(payment(id)).toMatchObject({ status: 'RELEASED', depositKept: 300 });
   });
 });
 

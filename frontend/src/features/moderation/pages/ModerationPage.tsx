@@ -6,7 +6,7 @@ import { ReportHistory } from '@/features/reports/components/ReportHistory';
 import { Avatar } from '@/shared/components/Avatar';
 import { Badge, ReportBadge } from '@/shared/components/Badge';
 import { Button, ButtonLink } from '@/shared/components/Button';
-import { SelectField, TextAreaField } from '@/shared/components/Field';
+import { SelectField, TextAreaField, TextField } from '@/shared/components/Field';
 import { Card, PageHeader } from '@/shared/components/Layout';
 import { Modal } from '@/shared/components/Modal';
 import { Pagination } from '@/shared/components/Pagination';
@@ -15,6 +15,7 @@ import { Tabs } from '@/shared/components/Tabs';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 import { formatInstantDate, formatRange } from '@/shared/lib/dates';
 import { optionsOf, reportCategoryLabels, reportStatusLabels } from '@/shared/lib/labels';
+import { formatMoney } from '@/shared/lib/money';
 import type { BorrowingDetail, Report, ReportStatus } from '@/shared/types/domain';
 import type { DisputeOutcome } from '../api/moderationApi';
 import { useDecideMembership, useDisputes, useMembershipRequests, useReports, useResolveDispute, useUpdateReport } from '../hooks/useModeration';
@@ -72,15 +73,21 @@ const transitions: Record<ReportStatus, { value: ReportStatus; label: string }[]
   UNDER_REVIEW: [{ value: 'RESOLVED', label: 'Resolve' }, { value: 'DISMISSED', label: 'Dismiss' }, { value: 'ESCALATED', label: 'Escalate to an administrator' }],
   ESCALATED: [{ value: 'RESOLVED', label: 'Resolve' }, { value: 'DISMISSED', label: 'Dismiss' }], RESOLVED: [], DISMISSED: [],
 };
-interface DecisionProps { title: string; intro: string; label: string; options: { value: string; label: string }[]; loading: boolean; error: unknown; onSubmit: (value: string, note: string) => void; onClose: () => void }
-function DecisionDialog({ title, intro, label, options, loading, error, onSubmit, onClose }: DecisionProps) {
+interface DecisionProps { title: string; intro: string; label: string; options: { value: string; label: string }[]; loading: boolean; error: unknown; deposit?: number; onSubmit: (value: string, note: string, keepDeposit: number) => void; onClose: () => void }
+function DecisionDialog({ title, intro, label, options, deposit = 0, loading, error, onSubmit, onClose }: DecisionProps) {
   const [value, setValue] = useState(options[0]?.value ?? '');
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string>();
+  const [keep, setKeep] = useState('0');
+  // The deposit is divided only when the loan ends as returned.
+  const divides = deposit > 0 && value === 'RETURNED';
+  const kept = divides ? Number(keep || 0) : 0;
+  const keepProblem = Number.isInteger(kept) && kept >= 0 && kept <= deposit ? undefined : `Enter a whole amount from ৳0 to ${formatMoney(deposit)}.`;
   return (
-    <Modal title={title} onClose={onClose}><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (note.trim().length < 5) setProblem('Write at least 5 characters.'); else { setProblem(undefined); onSubmit(value, note.trim()); } }}>
+    <Modal title={title} onClose={onClose}><form className="space-y-5" onSubmit={(e) => { e.preventDefault(); if (note.trim().length < 5) setProblem('Write at least 5 characters.'); else if (!keepProblem) { setProblem(undefined); onSubmit(value, note.trim(), kept); } }}>
       <p className="text-sm text-muted">{intro}</p>
       <SelectField label={label} options={options} value={value} onChange={(e) => setValue(e.target.value)} />
+      {divides && <TextField label="Deposit for the owner, in taka" type="number" inputMode="numeric" min={0} max={deposit} value={keep} onChange={(e) => setKeep(e.target.value)} error={keepProblem} hint={`Out of ${formatMoney(deposit)}, for damage or loss. The borrower gets ${formatMoney(deposit - kept)} back.`} />}
       <TextAreaField label="Note" value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} error={problem} />
       <FormError error={error} /><Button type="submit" className="w-full" loading={loading}>Save decision</Button>
     </form></Modal>
@@ -100,7 +107,7 @@ function Dispute({ borrowing: b }: { borrowing: BorrowingDetail }) {
       <p className="mt-1 text-sm text-muted">{b.item.area.name}, {formatRange(b.startDate, b.returnDate)}. Owner: {b.owner.fullName}. Borrower: {b.borrower.fullName}.</p>
       <p className="mt-4 text-[15px]">{b.disputeReason}</p>
       <div className="mt-5 flex flex-wrap gap-2"><Button size="sm" onClick={() => setOpen(true)}>Resolve</Button><ButtonLink to={`/borrowings/${b.id}`} size="sm" variant="outline">See the borrowing</ButtonLink></div>
-      {open && <DecisionDialog title="Resolve dispute" intro="Both people see your note." label="Outcome" onClose={close} loading={resolve.isPending} error={resolve.error} onSubmit={(outcome, note) => resolve.mutate({ id: b.id, outcome: outcome as DisputeOutcome, note })}
+      {open && <DecisionDialog title="Resolve dispute" intro="Both people see your note." label="Outcome" onClose={close} loading={resolve.isPending} error={resolve.error} deposit={b.payment?.deposit} onSubmit={(outcome, note, keepDeposit) => resolve.mutate({ id: b.id, outcome: outcome as DisputeOutcome, note, keepDeposit })}
         options={[{ value: 'RETURNED', label: 'Item is back, pay the owner' }, { value: 'BORROWED', label: 'Loan continues' }, { value: 'CANCELLED', label: 'Cancel and refund the borrower' }]} />}
     </Card>
   );

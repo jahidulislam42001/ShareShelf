@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ClosedDates } from '@/features/availability/components/ClosedDates';
+import { ListingModeration } from '@/features/moderation/components/ListingModeration';
 import { RequestForm } from '@/features/borrowing/components/RequestForm';
 import { ReportDialog } from '@/features/reports/components/ReportDialog';
 import { Avatar } from '@/shared/components/Avatar';
@@ -45,6 +46,7 @@ function ItemView({ item }: { item: ItemDetail }) {
   const { user } = useAuth();
   const [reporting, setReporting] = useState(false);
   const mine = user?.id === item.owner.id;
+  const moderates = !!user && !mine && (user.role === 'ADMIN' || (user.role === 'MODERATOR' && user.moderatedAreas.some((a) => a.id === item.area.id)));
   const facts: [string, string][] = [['Condition', conditionLabels[item.condition]], ['Longest loan', plural(item.maxBorrowDays, 'day')], ['Category', item.category.name], ['Shared with', item.visibleAreas.length ? item.visibleAreas.map((a) => a.name).join(', ') : visibilityLabels[item.visibility]]];
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
@@ -66,13 +68,16 @@ function ItemView({ item }: { item: ItemDetail }) {
           <Avatar name={item.owner.fullName} url={item.owner.avatarUrl} />
           <span><span className="block font-medium">{item.owner.fullName}{mine && ' (you)'}</span><Rating value={item.ownerRating} /></span>
         </Link>
-        {user && !mine && <Button variant="ghost" size="sm" className="mt-4" icon={<Flag size={15} />} onClick={() => setReporting(true)}>Report this listing</Button>}
+        {user?.student && !mine && <Button variant="ghost" size="sm" className="mt-4" icon={<Flag size={15} />} onClick={() => setReporting(true)}>Report this listing</Button>}
       </div>
-      <div className="lg:sticky lg:top-24">
-        {mine ? <div className="space-y-5"><Card><PricePanel item={item} /><p className="-mt-1 text-sm text-muted">Requests already sent keep the price they were sent with.</p></Card><ButtonLink to={`/items/${item.id}/edit`} variant="outline" className="w-full"><Pencil size={16} />Edit listing</ButtonLink><ClosedDates itemId={item.id} /></div> : (
+      <div className="space-y-5 lg:sticky lg:top-24">
+        {item.removalReason && <div role="status" className="rounded-2xl border border-danger/30 bg-danger/5 p-5 text-sm"><p className="font-semibold text-danger">This listing was taken down</p><p className="mt-1.5">{item.removalReason}</p>{mine && <p className="mt-1.5 text-muted">Nobody else can see it. List the item again if you can fix the problem.</p>}</div>}
+        {moderates && <Card className="flex flex-wrap items-center justify-between gap-3"><span><span className="block font-semibold">You look after this listing</span><span className="block text-sm text-muted">Take it down if it breaks the rules.</span></span><ListingModeration id={item.id} title={item.title} status={item.status} /></Card>}
+        {mine ? <div className="space-y-5"><Card><PricePanel item={item} /><p className="-mt-1 text-sm text-muted">Requests already sent keep the price they were sent with.</p></Card>{item.status !== 'REMOVED' && <><ButtonLink to={`/items/${item.id}/edit`} variant="outline" className="w-full"><Pencil size={16} />Edit listing</ButtonLink><ClosedDates itemId={item.id} /></>}</div> : (
           <Card>
             <PricePanel item={item} />
             {item.status !== 'AVAILABLE' ? <p className="text-muted">The owner isn’t lending this right now. Save it and we’ll tell you when it’s back.</p>
+              : user && !user.student ? <p className="text-sm text-muted">Admin accounts can look around but can’t borrow.</p>
               : user ? <VerifiedOnly user={user} action="send a request"><RequestForm item={item} /></VerifiedOnly>
               : <div className="space-y-5"><p className="text-[15px] text-muted">Log in to see open dates and send a request.</p><ButtonLink to="/login" state={{ from: `/items/${item.id}` }} className="w-full">Log in to borrow</ButtonLink></div>}
           </Card>

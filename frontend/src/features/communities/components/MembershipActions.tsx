@@ -22,6 +22,7 @@ export function MembershipActions({ community, size = 'sm' }: Props) {
   const leave = useLeaveCommunity(close);
   const primary = useMakePrimary();
   const mine = community.myMembership;
+  if (user && !user.student) return null; // Groups are for students.
 
   let actions;
   if (!mine || mine.status === 'REJECTED') {

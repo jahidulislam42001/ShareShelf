@@ -12,7 +12,7 @@ route('POST', '/borrowings/:id/pay', ({ user, params, body }) => {
   if (b.payment) throw conflict('ALREADY_PAID', 'This loan is already paid.');
   if (b.status !== 'APPROVED') throw conflict('INVALID_TRANSITION', 'This borrowing has moved on. Refresh to see where it stands.');
   if (b.returnDate < today()) throw conflict('DATES_PASSED', 'These dates have passed. Cancel this one and ask for new dates.');
-  b.payment = { method: oneOf<PaymentMethod>(body, 'method', ['BKASH', 'NAGAD', 'CARD']), status: 'HELD', amount: totalOf(b), paidAt: now(), settledAt: null };
+  b.payment = { method: oneOf<PaymentMethod>(body, 'method', ['BKASH', 'NAGAD', 'CARD']), status: 'HELD', amount: totalOf(b), deposit: b.deposit, depositKept: 0, paidAt: now(), settledAt: null };
   b.events.push({ id: newId(), type: 'PAID', message: 'Paid for the loan', actorId: user.id, createdAt: now() });
   notify(b.ownerId, 'PAYMENT', `${user.fullName} paid for the loan`, 'You can plan the handover now.', `/borrowings/${b.id}`);
   return { redirectUrl: null };

@@ -10,7 +10,7 @@ import './handlers/staff';
 import { DEMO_PASSWORD } from './seed';
 import { createMockAdapter } from './server';
 
-demo.logins = { student: { email: 'nadia@example.test', password: DEMO_PASSWORD }, staff: { email: 'admin@example.test', password: DEMO_PASSWORD } };
+demo.logins = { student: { email: 'nadia@example.test', password: DEMO_PASSWORD }, admin: { email: 'admin@example.test', password: DEMO_PASSWORD } };
 
 export { db, resetDatabase } from './db';
 export { runReminders } from './handlers/borrowing';

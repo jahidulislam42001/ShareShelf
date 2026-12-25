@@ -3,6 +3,8 @@
 @import '@fontsource/caveat/latin-500.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* A low window, such as a laptop in full screen at a large zoom. */
+@custom-variant short (@media (max-height: 700px));
 
 :root {
   color-scheme: light;

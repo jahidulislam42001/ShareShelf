@@ -1,3 +1,5 @@
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { homeFor } from '@/shared/lib/homeFor';
 import { Compass, Lock } from 'lucide-react';
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import { Button, ButtonLink } from '@/shared/components/Button';
@@ -10,7 +12,8 @@ export function NotFoundPage() {
 }
 export function ForbiddenPage() {
   useDocumentTitle('No access');
-  return <EmptyState icon={<Lock />} title="You don’t have access to this page" action={<ButtonLink to="/dashboard">Go to your dashboard</ButtonLink>}>It’s for moderators or administrators.</EmptyState>;
+  const { user } = useAuth();
+  return <EmptyState icon={<Lock />} title="You don’t have access to this page" action={<ButtonLink to={user ? homeFor(user) : '/'}>Go to your dashboard</ButtonLink>}>It’s for moderators or administrators.</EmptyState>;
 }
 export function CrashPage() {
   const error = useRouteError();

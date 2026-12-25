@@ -24,7 +24,7 @@ export default function StudentIdPage() {
   const { student, avatarUrl } = useCurrentUser();
   const [photo, setPhoto] = useState<File[]>([]);
   const send = useSubmitStudentId();
-  if (!student) return <EmptyState title="This is a staff account">Only student accounts have a student ID.</EmptyState>;
+  if (!student) return <EmptyState title="This is an admin account">Only student accounts have a student ID.</EmptyState>;
   const canSend = student.status === 'MISSING' || student.status === 'REJECTED';
   return (
     <>

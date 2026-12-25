@@ -1,11 +1,17 @@
 import { http } from '@/shared/api/apiClient';
 import { endpoints } from '@/shared/api/endpoints';
 import type { Page } from '@/shared/types/api';
-import type { AccountStatus, AdminUser, AuditLogEntry, Category, PlatformStatistics, Role } from '@/shared/types/domain';
+import type { AccountStatus, AdminListing, AdminRequest, AdminUser, AuditLogEntry, Category, PlatformStatistics, Role, StaffQueue } from '@/shared/types/domain';
 import type { AdminArea, AreaRequest } from '../types';
 
 export interface UserQuery { q?: string; role?: string; status?: string; page: number }
+export interface ListingQuery { q?: string; status?: string; page: number }
+export interface AdminRequestDecision { id: string; status: 'APPROVED' | 'REJECTED'; reason?: string }
 export const adminApi = {
+  queue: () => http.get<StaffQueue>(endpoints.moderation.queue),
+  requests: () => http.get<AdminRequest[]>(endpoints.admin.requests),
+  decideRequest: ({ id, ...body }: AdminRequestDecision) => http.patch(endpoints.admin.request(id), body),
+  listings: (params: ListingQuery) => http.get<Page<AdminListing>>(endpoints.admin.items, params),
   statistics: () => http.get<PlatformStatistics>(endpoints.admin.statistics),
   users: (params: UserQuery) => http.get<Page<AdminUser>>(endpoints.admin.users, params),
   setUserStatus: (id: string, status: AccountStatus) => http.patch<AdminUser>(endpoints.admin.userStatus(id), { status }),

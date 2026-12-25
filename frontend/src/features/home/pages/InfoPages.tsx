@@ -18,9 +18,9 @@ export function HowItWorksPage() {
 }
 
 const advice: [string, string[]][] = [
-  ['Before you meet', ['Read the other person’s reviews and profile.', 'Meet on campus in daylight: at the library, the canteen or the gate.', 'Pay only on ShareShelf. Money sent outside the site can’t be held or refunded.', 'Keep plans inside ShareShelf. You never have to give out your phone number.', 'Don’t write your home address in a listing, a message or a meeting point.', 'Owners: check that the person matches the student ID shown on the borrowing.']],
-  ['At the handover', ['Look at the item together and compare it with the condition report.', 'Try it before you leave, if you can.', 'Confirm the handover in the app only once the item has changed hands.']],
-  ['If something goes wrong', ['Raise a concern on the borrowing. A moderator reviews it, with the borrower’s verified student ID at hand.', 'Report listings or people that break the rules.', 'Block anyone you don’t want to hear from.', 'If you are in danger, contact your local emergency services first.']],
+  ['Before you meet', ['Read the other person’s reviews and profile.', 'Meet on campus in daylight: at the library, the canteen or the gate.', 'Pay only on ShareShelf. Money sent outside the site can’t be held or refunded.', 'Plan everything in the messages on the borrowing. You never have to give out your phone number.', 'Don’t write your home address in a listing, a message or a meeting point.', 'Owners: check that the person matches the student ID shown on the borrowing.']],
+  ['At the handover', ['Owners: ask for a deposit on things that are expensive to repair.', 'Look at the item together and compare it with the condition report.', 'Try it before you leave, if you can.', 'Confirm the handover in the app only once the item has changed hands.']],
+  ['If something goes wrong', ['Raise a concern on the borrowing. A moderator reviews it, with the borrower’s verified student ID at hand, and can pay the owner from the deposit.', 'Report listings or people that break the rules.', 'Block anyone you don’t want to hear from.', 'If you are in danger, contact your local emergency services first.']],
 ];
 export function SafetyPage() {
   useDocumentTitle('Safety and privacy');

@@ -11,6 +11,7 @@ export function nextStep(b: BorrowingDetail, userId: string): NextStep {
   const owner = b.owner.id === userId;
   const other = owner ? b.borrower.fullName : b.owner.fullName;
   const total = formatMoney(b.totalPrice);
+  const toPay = formatMoney(b.totalPrice + b.deposit);
   const due = formatDate(b.returnDate);
   switch (b.status) {
     case 'PENDING':
@@ -19,7 +20,7 @@ export function nextStep(b: BorrowingDetail, userId: string): NextStep {
     case 'APPROVED':
       if (!b.payment) {
         return owner ? { title: `Waiting for ${other} to pay`, text: `You can plan the handover once the ${total} is paid.`, others: ['condition-handover', 'cancel'] }
-          : { title: 'Pay to confirm your dates', text: `${other} approved. ShareShelf holds your ${total} until the item is back.`, primary: 'pay', others: ['cancel'] };
+          : { title: 'Pay to confirm your dates', text: `${other} approved. ShareShelf holds your ${toPay} until the item is back.${b.deposit ? ` ${formatMoney(b.deposit)} of it is a deposit that you get back.` : ''}`, primary: 'pay', others: ['cancel'] };
       }
       return { title: 'Plan the handover', text: `Suggest a place on campus and a time. ${other} can accept it or suggest another.`, primary: 'plan-handover', others: owner ? ['condition-handover', 'cancel'] : ['cancel'] };
     case 'HANDOVER_PENDING': {
@@ -39,7 +40,7 @@ export function nextStep(b: BorrowingDetail, userId: string): NextStep {
       return owner ? { title: b.overdue ? 'This item is overdue' : `On loan until ${due}`, text: b.overdue ? `It was due on ${due}. Raise a concern if ${other} doesn’t respond.` : `${other} has it now.`, others: ['dispute'] }
         : { title: b.overdue ? 'This item is overdue' : `Bring it back by ${due}`, text: b.overdue ? `It was due on ${due}. Please return it now.` : 'Record the condition when you return it, so both of you are covered.', primary: 'request-return', others: ['condition-return', 'dispute'] };
     case 'RETURN_REQUESTED':
-      return owner ? { title: 'Is it back with you?', text: 'Compare it with the condition reports, then confirm. That releases your payment.', primary: 'confirm-return', others: ['dispute'] }
+      return owner ? { title: 'Is it back with you?', text: 'Compare it with the condition reports, then confirm. That releases your payment and their deposit. If something is damaged, raise a concern first.', primary: 'confirm-return', others: ['dispute'] }
         : { title: `Waiting for ${other} to confirm the return`, text: 'You can still add a condition report.', others: ['condition-return', 'dispute'] };
     case 'RETURNED':
       return b.reviewedByMe ? { title: 'All done', text: 'Thanks for sharing and for your review.', others: [] } : { title: 'All done', text: `How was it with ${other}? A short review helps other students.`, primary: 'review', others: [] };

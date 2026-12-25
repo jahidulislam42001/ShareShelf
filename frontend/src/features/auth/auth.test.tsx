@@ -60,7 +60,49 @@ describe('registration', () => {
   });
 });
 
+describe('asking for an admin account', () => {
+  it('sends a request that waits for approval, and gives no access before', async () => {
+    const { user, router } = renderApp('/register');
+    await user.click(await screen.findByRole('button', { name: 'As admin' }));
+    expect(screen.queryByLabelText('Student ID')).not.toBeInTheDocument();
+    await user.type(await screen.findByLabelText('Full name'), 'Rumana Haque');
+    await user.type(screen.getByLabelText('Position'), 'Lab assistant');
+    await user.type(screen.getByLabelText('Why do you need admin access?'), 'I check IDs for our labs.');
+    await user.type(screen.getByLabelText('Email'), 'rumana@example.com');
+    await user.type(screen.getByLabelText('Password'), newPassword);
+    await user.type(screen.getByLabelText('Repeat password'), newPassword);
+    await user.click(screen.getByRole('button', { name: 'Ask for approval' }));
+    expect(await screen.findByRole('heading', { name: 'Request sent' })).toBeVisible();
+    expect(db.users.some((u) => u.email === 'rumana@example.com')).toBe(false);
+
+    await router.navigate(db.emails[0]?.link ?? '');
+    expect(await screen.findByText(/An administrator reads your request next/)).toBeVisible();
+    await router.navigate('/login?as=admin');
+    await user.type(await screen.findByLabelText('Email'), 'rumana@example.com');
+    await user.type(screen.getByLabelText('Password'), newPassword);
+    await user.click(screen.getByRole('button', { name: 'Log in as admin' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('still has to approve');
+  });
+});
+
 describe('login', () => {
+  it('opens the admin dashboard for an admin', async () => {
+    const { user, path } = renderApp('/login?as=admin');
+    await user.type(await screen.findByLabelText('Email'), 'admin@example.test');
+    await user.type(screen.getByLabelText('Password'), DEMO_PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Log in as admin' }));
+    expect(await screen.findByRole('heading', { name: 'Admin dashboard' })).toBeVisible();
+    expect(path()).toBe('/admin');
+  });
+
+  it('refuses a student on the admin side', async () => {
+    const { user } = renderApp('/login?as=admin');
+    await user.type(await screen.findByLabelText('Email'), 'nadia@example.test');
+    await user.type(screen.getByLabelText('Password'), DEMO_PASSWORD);
+    await user.click(screen.getByRole('button', { name: 'Log in as admin' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('isn’t an admin account');
+  });
+
   it('returns the person to the page they asked for', async () => {
     const { user, path } = renderApp('/my-items');
     await user.type(await screen.findByLabelText('University email'), 'nadia@example.test');

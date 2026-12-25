@@ -1,8 +1,9 @@
 import type { AccountStatus, AreaType, JoinPolicy, ReportCategory, ReportStatus, ReportTarget, Role } from '@/shared/types/domain';
 import { today } from '@/shared/lib/dates';
-import { db, newId, now, type AreaRow } from '../db';
-import { areaRef, audit, descendantIds, findArea, findCategory, findItem, findUser, isCommunity, moderates, notify, primaryAreaId, requireAdmin, requireStaff, settlePayment, toAdminUser, toArea, toBorrowingDetail, toCategory, toReport, toStudentIdReview, userRef } from '../mappers';
-import { forbidden, invalid, notFound, paginate, route, type Context } from '../server';
+import { formatMoney } from '@/shared/lib/money';
+import { db, newId, now, type AreaRow, type ReportRow, type UserRow } from '../db';
+import { areaRef, audit, descendantIds, findArea, findCategory, findItem, findUser, isCommunity, moderates, notify, primaryAreaId, requireAdmin, requireStaff, settlePayment, staffFor, toAdminListing, toAdminUser, toArea, toBorrowingDetail, toCategory, toReport, toStudentIdReview, userRef } from '../mappers';
+import { conflict, forbidden, invalid, notFound, paginate, route, type Context } from '../server';
 import { oneOf, stringList, text } from './util';
 
 /* ---------- Reports ---------- */
@@ -21,20 +22,27 @@ route('POST', '/reports', ({ user, body }) => {
   }
   const row = { id: newId(), reporterId: user.id, targetType, targetId, category: oneOf(body, 'category', CATEGORIES), description: text(body, 'description', { min: 10, max: 1000, label: 'The description' }), status: 'PENDING' as ReportStatus, areaId, history: [], createdAt: now() };
   db.reports.unshift(row);
-  db.users.filter((u) => u.role === 'MODERATOR' && moderates(u, areaId)).forEach((u) => notify(u.id, 'MODERATION', 'A new report needs review', toReport(row).targetLabel, '/moderation'));
+  staffFor(areaId).filter((u) => handles(u, row)).forEach((u) => notify(u.id, 'MODERATION', 'A new report needs review', toReport(row).targetLabel, '/moderation'));
   return toReport(row);
 });
+/** Nobody decides about a report on themselves, on their own item, or one they wrote. An administrator sees those. */
+function handles(user: UserRow, r: ReportRow): boolean {
+  if (user.role === 'ADMIN') return r.targetId !== user.id;
+  const owner = r.targetType === 'USER' ? r.targetId : db.items.find((i) => i.id === r.targetId)?.ownerId;
+  const loan = db.borrowings.find((b) => b.id === r.targetId);
+  return moderates(user, r.areaId) && ![r.reporterId, owner, loan?.ownerId, loan?.borrowerId].includes(user.id);
+}
 route('GET', '/reports/mine', ({ user }) => db.reports.filter((r) => r.reporterId === user.id).map(toReport));
 
 route('GET', '/admin/reports', ({ user, query }) => {
   requireStaff(user);
-  const page = paginate(db.reports.filter((r) => moderates(user, r.areaId) && (!query.get('status') || r.status === query.get('status'))), query, 10);
+  const page = paginate(db.reports.filter((r) => handles(user, r) && (!query.get('status') || r.status === query.get('status'))), query, 10);
   return { ...page, content: page.content.map(toReport) };
 });
 const reportFor = ({ user, params }: Pick<Context, 'user' | 'params'>) => {
   requireStaff(user);
   const row = db.reports.find((r) => r.id === params.id);
-  if (!row || !moderates(user, row.areaId)) throw notFound('This report');
+  if (!row || !handles(user, row)) throw notFound('This report');
   return row;
 };
 const NEXT: Record<ReportStatus, ReportStatus[]> = { PENDING: ['UNDER_REVIEW', 'DISMISSED', 'ESCALATED', 'RESOLVED'], UNDER_REVIEW: ['RESOLVED', 'DISMISSED', 'ESCALATED'], ESCALATED: ['RESOLVED', 'DISMISSED'], RESOLVED: [], DISMISSED: [] };
@@ -63,11 +71,84 @@ route('POST', '/admin/disputes/:id/resolve', ({ user, params, body }) => {
   if (b.ownerId === user.id || b.borrowerId === user.id) throw forbidden('You can’t resolve a dispute you are part of.');
   const outcome = oneOf(body, 'outcome', ['RETURNED', 'BORROWED', 'CANCELLED'] as const);
   const note = text(body, 'note', { min: 5, max: 1000, label: 'The note' });
+  const deposit = b.payment?.deposit ?? 0;
+  const keepDeposit = outcome === 'RETURNED' ? Number(body.keepDeposit ?? 0) : 0;
+  if (!Number.isInteger(keepDeposit) || keepDeposit < 0 || keepDeposit > deposit) throw invalid('keepDeposit', `Enter a whole amount from ৳0 to ${formatMoney(deposit)}.`);
   b.status = outcome;
   b.events.push({ id: newId(), type: 'DISPUTE_RESOLVED', message: `Resolved the dispute: ${note}`, actorId: user.id, createdAt: now() });
   [b.ownerId, b.borrowerId].forEach((id) => notify(id, 'DISPUTE', 'The dispute was resolved', note, `/borrowings/${b.id}`));
-  settlePayment(b);
-  audit(user, 'DISPUTE_RESOLVED', note);
+  settlePayment(b, keepDeposit);
+  audit(user, 'DISPUTE_RESOLVED', keepDeposit ? `${note} (${formatMoney(keepDeposit)} of the deposit went to the owner)` : note);
+});
+
+/* ---------- Listings ---------- */
+route('GET', '/admin/items', ({ user, query }) => {
+  requireAdmin(user);
+  const q = (query.get('q') ?? '').toLowerCase();
+  const rows = db.items.filter((i) => i.status !== 'DRAFT' && `${i.title} ${findUser(i.ownerId).fullName}`.toLowerCase().includes(q) && (!query.get('status') || i.status === query.get('status'))).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const page = paginate(rows, query, 10);
+  return { ...page, content: page.content.map(toAdminListing) };
+});
+const listingFor = ({ user, params }: Pick<Context, 'user' | 'params'>) => {
+  requireStaff(user);
+  const row = db.items.find((i) => i.id === params.id);
+  if (!row || row.status === 'DRAFT' || !moderates(user, row.areaId)) throw notFound('This listing');
+  if (row.ownerId === user.id) throw forbidden('You can’t moderate your own listing.');
+  return row;
+};
+route('POST', '/admin/items/:id/take-down', (context) => {
+  const row = listingFor(context);
+  if (row.status === 'REMOVED') throw conflict('ALREADY_REMOVED', 'This listing is already taken down.');
+  row.removalReason = text(context.body, 'reason', { min: 5, max: 300, label: 'The reason' });
+  row.status = 'REMOVED';
+  notify(row.ownerId, 'LISTING_REMOVED', `${row.title} was taken down`, row.removalReason, `/items/${row.id}`);
+  audit(context.user, 'LISTING_TAKEN_DOWN', `${row.title}: ${row.removalReason}`);
+  return toAdminListing(row);
+});
+/** The owner decides when it goes live again, so it comes back paused. */
+route('POST', '/admin/items/:id/restore', (context) => {
+  const row = listingFor(context);
+  if (row.status !== 'REMOVED') throw conflict('NOT_REMOVED', 'This listing isn’t taken down.');
+  Object.assign(row, { status: 'PAUSED', removalReason: null });
+  notify(row.ownerId, 'LISTING_REMOVED', `${row.title} was put back`, 'It is paused. Resume it when you’re ready to lend.', '/my-items');
+  audit(context.user, 'LISTING_RESTORED', row.title);
+  return toAdminListing(row);
+});
+
+/* ---------- What waits for a decision ---------- */
+route('GET', '/admin/queue', ({ user }) => {
+  requireStaff(user);
+  const admin = user.role === 'ADMIN';
+  return {
+    reports: db.reports.filter((r) => handles(user, r) && (r.status === 'PENDING' || r.status === 'UNDER_REVIEW' || (admin && r.status === 'ESCALATED'))).length,
+    disputes: db.borrowings.filter((b) => b.status === 'DISPUTED' && moderates(user, areaOf(b.itemId))).length,
+    memberships: db.memberships.filter((m) => m.status === 'PENDING' && moderates(user, m.areaId)).length,
+    studentIds: admin ? db.users.filter((u) => u.student?.status === 'PENDING').length : 0,
+    adminRequests: admin ? db.adminRequests.filter((r) => r.status === 'PENDING').length : 0,
+  };
+});
+
+/* ---------- Requests for an admin account ---------- */
+route('GET', '/admin/requests', ({ user }) => {
+  requireAdmin(user);
+  return db.adminRequests.filter((r) => r.status === 'PENDING').map(({ password: _password, status: _status, ...r }) => r);
+});
+route('PATCH', '/admin/requests/:id', ({ user, params, body }) => {
+  requireAdmin(user);
+  const row = db.adminRequests.find((r) => r.id === params.id && r.status === 'PENDING');
+  if (!row) throw notFound('This request');
+  const approve = oneOf(body, 'status', ['APPROVED', 'REJECTED'] as const) === 'APPROVED';
+  if (approve && !row.emailVerified) throw conflict('EMAIL_NOT_CONFIRMED', 'They have to confirm their email first.');
+  const reason = approve ? '' : text(body, 'reason', { min: 5, max: 300, label: 'The reason' });
+  if (approve) {
+    db.users.push({ id: newId(), fullName: row.fullName, email: row.email, password: row.password, phone: null, bio: '', avatarUrl: null, role: 'ADMIN', status: 'ACTIVE', emailVerified: true, preferredAreaIds: [], moderatedAreaIds: [], student: null, createdAt: now() });
+    db.adminRequests = db.adminRequests.filter((r) => r !== row);
+  } else row.status = 'REJECTED';
+  db.emails.unshift({
+    id: newId(), to: row.email, purpose: 'ADMIN_DECISION', token: newId(), used: false, createdAt: now(), link: approve ? '/login?as=admin' : '/register?as=admin',
+    subject: approve ? 'Your admin account is ready' : 'Your admin request was declined', body: approve ? 'You can log in now.' : reason,
+  });
+  audit(user, approve ? 'ADMIN_APPROVED' : 'ADMIN_DECLINED', reason ? `${row.fullName}: ${reason}` : row.fullName);
 });
 
 /* ---------- Membership requests ---------- */
@@ -111,7 +192,10 @@ route('GET', '/admin/statistics', ({ user }) => {
   const out = db.borrowings.filter((b) => ['BORROWED', 'RETURN_REQUESTED'].includes(b.status));
   const top = (rows: { id: string; name: string; count: number }[]) => rows.filter((r) => r.count).sort((a, b) => b.count - a.count).slice(0, 6);
   return {
-    totalMembers: db.users.length, activeMembers: db.users.filter((u) => u.status === 'ACTIVE').length, totalCommunities: db.areas.filter((a) => a.active && isCommunity(a)).length, totalListings: listed.length,
+    students: db.users.filter((u) => u.student).length, verifiedStudents: db.users.filter((u) => u.student?.status === 'VERIFIED').length,
+    moneyHeld: db.borrowings.reduce((total, b) => total + (b.payment?.status === 'HELD' ? b.payment.amount + b.payment.deposit : 0), 0),
+    moneyReleased: db.borrowings.reduce((total, b) => total + (b.payment?.status === 'RELEASED' ? b.payment.amount + b.payment.depositKept : 0), 0),
+    totalCommunities: db.areas.filter((a) => a.active && isCommunity(a)).length, totalListings: listed.length,
     availableItems: listed.filter((i) => i.status === 'AVAILABLE').length, activeBorrowings: out.length, completedBorrowings: db.borrowings.filter((b) => b.status === 'RETURNED').length,
     overdueBorrowings: db.borrowings.filter((b) => b.status === 'BORROWED' && b.returnDate < today()).length,
     popularCategories: top(db.categories.map(({ id, name }) => ({ id, name, count: listed.filter((i) => i.categoryId === id).length }))),
@@ -139,6 +223,7 @@ route('PATCH', '/admin/users/:id/role', ({ user, params, body }) => {
   const target = findUser(params.id ?? '');
   if (target.id === user.id) throw forbidden('You can’t change your own role.');
   const role = oneOf<Role>(body, 'role', ['MEMBER', 'MODERATOR', 'ADMIN']);
+  if (!target.student && role !== 'ADMIN') throw forbidden('This account has no student ID, so it can only be an administrator. Suspend it to take the access away.');
   const areas = stringList(body.moderatedAreaIds);
   if (role === 'MODERATOR' && !areas.length) throw invalid('moderatedAreaIds', 'Choose at least one department or club to moderate.');
   target.role = role;

@@ -4,7 +4,7 @@ import { env } from '@/shared/lib/env';
 import { AdaptiveLayout } from './layouts/AdaptiveLayout';
 import { AppLayout } from './layouts/AppLayout';
 import { PublicLayout } from './layouts/PublicLayout';
-import { FullPageLoader, GuestOnly, RequireAuth, RequireRole, SessionGate } from './guards';
+import { FullPageLoader, GuestOnly, RequireAuth, RequireRole, SessionGate, StudentsOnly } from './guards';
 import { CrashPage, NotFoundPage } from './pages';
 import HomePage from '@/features/home/pages/HomePage';
 
@@ -35,7 +35,9 @@ const MyReportsPage = lazy(() => import('@/features/reports/pages/MyReportsPage'
 const ModerationPage = lazy(() => import('@/features/moderation/pages/ModerationPage'));
 const StudentIdPage = lazy(() => import('@/features/student/pages/StudentIdPage'));
 const StudentIdReviewsPage = lazy(() => import('@/features/student/pages/StudentIdReviewsPage'));
-const StatisticsPage = lazy(() => import('@/features/admin/pages/StatisticsPage'));
+const OverviewPage = lazy(() => import('@/features/admin/pages/OverviewPage'));
+const AdminsPage = lazy(() => import('@/features/admin/pages/AdminsPage'));
+const ListingsPage = lazy(() => import('@/features/admin/pages/ListingsPage'));
 const UsersPage = lazy(() => import('@/features/admin/pages/UsersPage'));
 const AreasPage = lazy(() => import('@/features/admin/pages/AreasPage'));
 const CategoriesPage = lazy(() => import('@/features/admin/pages/CategoriesPage'));
@@ -70,21 +72,25 @@ export const routes: RouteObject[] = [{
         { path: '*', element: <NotFoundPage /> },
       ] },
       { element: <RequireAuth />, children: [{ element: <AppLayout />, children: [
-        { path: '/dashboard', element: <DashboardPage /> },
-        { path: '/items/new', element: <NewItemPage /> },
-        { path: '/items/:id/edit', element: <EditItemPage /> },
-        { path: '/my-items', element: <MyItemsPage /> },
-        { path: '/borrowings', element: <BorrowingsPage /> },
+        { element: <StudentsOnly />, children: [
+          { path: '/dashboard', element: <DashboardPage /> },
+          { path: '/items/new', element: <NewItemPage /> },
+          { path: '/items/:id/edit', element: <EditItemPage /> },
+          { path: '/my-items', element: <MyItemsPage /> },
+          { path: '/borrowings', element: <BorrowingsPage /> },
+          { path: '/payments', element: <PaymentsPage /> },
+          { path: '/saved', element: <SavedPage /> },
+          { path: '/student-id', element: <StudentIdPage /> },
+          { path: '/my-reports', element: <MyReportsPage /> },
+        ] },
         { path: '/borrowings/:id', element: <BorrowingPage /> },
-        { path: '/payments', element: <PaymentsPage /> },
-        { path: '/saved', element: <SavedPage /> },
         { path: '/notifications', element: <NotificationsPage /> },
         { path: '/profile', element: <ProfilePage /> },
-        { path: '/student-id', element: <StudentIdPage /> },
-        { path: '/my-reports', element: <MyReportsPage /> },
         { element: <RequireRole roles={['MODERATOR', 'ADMIN']} />, children: [{ path: '/moderation/:section?', element: <ModerationPage /> }] },
         { element: <RequireRole roles={['ADMIN']} />, children: [
-          { path: '/admin', element: <StatisticsPage /> },
+          { path: '/admin', element: <OverviewPage /> },
+          { path: '/admin/admins', element: <AdminsPage /> },
+          { path: '/admin/listings', element: <ListingsPage /> },
           { path: '/admin/users', element: <UsersPage /> },
           { path: '/admin/student-ids', element: <StudentIdReviewsPage /> },
           { path: '/admin/areas', element: <AreasPage /> },

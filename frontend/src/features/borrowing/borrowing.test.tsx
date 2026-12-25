@@ -1,7 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { db } from '@/mocks';
+import { runReminders } from '@/mocks/handlers/borrowing';
 import { http } from '@/shared/api/apiClient';
+import { endpoints } from '@/shared/api/endpoints';
 import { addDays, today } from '@/shared/lib/dates';
 import { borrowingId, itemId, pickDay, renderApp, signIn, type Person } from '@/test/utils';
 
@@ -69,6 +71,38 @@ describe('conflicting requests', () => {
   it('refuses taken dates even when the page is out of date', async () => {
     signIn('tahmina');
     await expect(http.post(`/items/${itemId(2)}/requests`, { startDate: addDays(today(), 2), returnDate: addDays(today(), 3), message: 'Hello' })).rejects.toMatchObject({ status: 409, code: 'DATE_CONFLICT' });
+  });
+});
+
+describe('messages', () => {
+  it('carries a message to the other person and tells them once', async () => {
+    const id = borrowingId(1);
+    const { user, unmount } = renderApp(`/borrowings/${id}`, 'tahmina');
+    for (const text of ['Is Tuesday fine?', 'I can also come on Wednesday.']) {
+      await user.type(await screen.findByLabelText('Write a message'), text);
+      await user.click(screen.getByRole('button', { name: 'Send message' }));
+      expect(await screen.findByText(text)).toBeVisible();
+    }
+    unmount();
+    expect(db.notifications.filter((n) => n.type === 'MESSAGE' && n.link?.includes(id))).toHaveLength(1);
+    renderApp(`/borrowings/${id}`, 'nadia');
+    expect(await screen.findByText('Is Tuesday fine?')).toBeVisible();
+  });
+
+  it('stays between the two people, and closes with the loan', async () => {
+    signIn('imran');
+    await expect(http.get(endpoints.borrowings.messages(borrowingId(1)))).rejects.toMatchObject({ status: 404 });
+    signIn('nadia');
+    await expect(http.post(endpoints.borrowings.messages(borrowingId(8)), { text: 'Hello again' })).rejects.toMatchObject({ code: 'CONVERSATION_CLOSED' });
+  });
+});
+
+describe('requests nobody finished', () => {
+  it('opens the dates again when an approved request was never paid', () => {
+    const loan = row(borrowingId(3));
+    loan.startDate = addDays(today(), -1);
+    runReminders();
+    expect(loan.status).toBe('CANCELLED');
   });
 });
 

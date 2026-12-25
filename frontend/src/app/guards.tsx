@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuth } from '@/features/auth/hooks/useAuth';
+import { useAuth, useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { LogoMark } from '@/shared/components/Brand';
+import { homeFor } from '@/shared/lib/homeFor';
 import type { Role } from '@/shared/types/domain';
 import { ForbiddenPage } from './pages';
 
@@ -19,7 +20,11 @@ export function RequireAuth() {
 export function GuestOnly() {
   const { user } = useAuth();
   const from = (useLocation().state as { from?: string } | null)?.from;
-  return user ? <Navigate to={from ?? '/dashboard'} replace /> : <Outlet />;
+  return user ? <Navigate to={from ?? homeFor(user)} replace /> : <Outlet />;
+}
+/** Admins who are not students have no shelf, so student pages send them to the admin dashboard. */
+export function StudentsOnly() {
+  return useCurrentUser().student ? <Outlet /> : <Navigate to="/admin" replace />;
 }
 /** Hides staff pages from everyone else. The server still checks the role on every call. */
 export function RequireRole({ roles }: { roles: Role[] }) {

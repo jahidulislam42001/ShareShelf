@@ -1,6 +1,6 @@
 import type { ItemCondition, ItemVisibility, ListingStatus } from '@/shared/types/domain';
 import { today } from '@/shared/lib/dates';
-import { MAX_PRICE_PER_DAY } from '@/shared/lib/money';
+import { formatMoney, MAX_DEPOSIT, MAX_PRICE_PER_DAY } from '@/shared/lib/money';
 import { db, newId, now, type ItemRow, type UserRow } from '../db';
 import { activeMemberships, blockedPeriods, canView, descendantIds, findCategory, findItem, hasConflict, HOLDS, notify, primaryAreaId, proximityOf, requireVerifiedStudent, toCategory, toItemDetail, toItemSummary, toMyItem } from '../mappers';
 import { conflict, forbidden, invalid, notFound, paginate, route, type Context } from '../server';
@@ -14,6 +14,7 @@ function owned(id: string | undefined, user: UserRow): ItemRow {
   const row = db.items.find((i) => i.id === id);
   if (!row) throw notFound('This item');
   if (row.ownerId !== user.id) throw forbidden('Only the owner can change this listing.');
+  if (row.status === 'REMOVED') throw conflict('LISTING_REMOVED', 'This listing was taken down, so it can’t be changed.');
   return row;
 }
 
@@ -29,6 +30,8 @@ function search({ query, viewer }: Context) {
   const maxPrice = Number(query.get('maxPrice')) || Infinity;
   const rows = db.items.filter((i) => {
     if (i.status !== 'AVAILABLE' || !canView(i, viewer)) return false;
+    // Your own things are under My items. A group's page still shows them.
+    if (i.ownerId === viewer?.id && !inArea) return false;
     if (q && !`${i.title} ${i.description}`.toLowerCase().includes(q)) return false;
     if (categories.length && !categories.includes(i.categoryId)) return false;
     if (conditions.length && !conditions.includes(i.condition)) return false;
@@ -69,15 +72,18 @@ function readItem(body: Context['body'], user: UserRow) {
   if (!Number.isInteger(pricePerDay) || pricePerDay < 1 || pricePerDay > MAX_PRICE_PER_DAY) throw invalid('pricePerDay', 'Enter a price of at least ৳1 in whole taka.');
   const purchasePrice = body.purchasePrice === null || body.purchasePrice === undefined ? null : Number(body.purchasePrice);
   if (purchasePrice !== null && (!Number.isInteger(purchasePrice) || purchasePrice < 1)) throw invalid('purchasePrice', 'Enter a whole amount in taka, or leave it empty.');
+  const deposit = Number(body.deposit ?? 0);
+  if (!Number.isInteger(deposit) || deposit < 0 || deposit > MAX_DEPOSIT) throw invalid('deposit', `Enter a whole amount of at most ${formatMoney(MAX_DEPOSIT)}, or leave it empty.`);
+  if (purchasePrice !== null && deposit > purchasePrice) throw invalid('deposit', 'The deposit can’t be more than the price of a new one.');
   return {
     title: text(body, 'title', { min: 3, max: 100, label: 'Title' }), description: text(body, 'description', { min: 20, label: 'Description' }), instructions: String(body.instructions ?? '').trim().slice(0, 1000),
-    categoryId: findCategory(text(body, 'categoryId', { label: 'Category' })).id, condition: oneOf(body, 'condition', CONDITIONS), areaId, visibility, visibleAreaIds, maxBorrowDays, pricePerDay, purchasePrice,
+    categoryId: findCategory(text(body, 'categoryId', { label: 'Category' })).id, condition: oneOf(body, 'condition', CONDITIONS), areaId, visibility, visibleAreaIds, maxBorrowDays, pricePerDay, deposit, purchasePrice,
   };
 }
 route('POST', '/items', ({ user, body }) => {
   requireVerifiedStudent(user, 'list an item');
   if (!primaryAreaId(user.id)) throw forbidden('Your membership is still waiting for approval.');
-  const row: ItemRow = { id: newId(), ownerId: user.id, images: [], createdAt: now(), status: body.status === 'DRAFT' ? 'DRAFT' : 'AVAILABLE', ...readItem(body, user) };
+  const row: ItemRow = { id: newId(), ownerId: user.id, images: [], removalReason: null, createdAt: now(), status: body.status === 'DRAFT' ? 'DRAFT' : 'AVAILABLE', ...readItem(body, user) };
   db.items.push(row);
   return toItemDetail(row, user);
 });
@@ -134,6 +140,7 @@ route('GET', '/saved-items', ({ user, query }) => {
   return { ...page, content: page.content.map((i) => toItemSummary(i, user)) };
 });
 route('POST', '/saved-items/:id', ({ user, params }) => {
+  if (!user.student) throw forbidden('Saved items are for student accounts.');
   const row = findItem(params.id ?? '', user);
   if (!db.saved.some((s) => s.userId === user.id && s.itemId === row.id)) db.saved.push({ userId: user.id, itemId: row.id, createdAt: now() });
 });

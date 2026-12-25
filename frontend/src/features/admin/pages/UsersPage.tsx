@@ -30,7 +30,7 @@ export default function UsersPage() {
   const suspending = dialog?.user.status === 'ACTIVE';
   return (
     <>
-      <PageHeader title="Users" />
+      <PageHeader title="Users" description="Suspend an account that breaks the rules. Its listings leave the shelf until you reactivate it." />
       <div className="mb-6 grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
         <TextField label="Search" type="search" placeholder="Name or email" value={text} onChange={(e) => { setText(e.target.value); setPage(0); }} />
         <SelectField label="Role" placeholder="All" options={optionsOf(roleLabels)} value={role} onChange={(e) => { setRole(e.target.value); setPage(0); }} />
@@ -40,11 +40,11 @@ export default function UsersPage() {
         <li key={u.id} className="flex flex-wrap items-center gap-4 p-4 sm:px-6"><Avatar name={u.fullName} url={u.avatarUrl} />
           <div className="min-w-52 flex-1"><Link to={`/users/${u.id}`} className="font-medium hover:text-accent">{u.fullName}</Link><p className="text-sm text-muted">{u.email}{u.primaryArea && `, ${u.primaryArea.name}`}</p></div>
           {u.studentIdStatus && u.studentIdStatus !== 'VERIFIED' && <Badge>{studentIdStatusLabels[u.studentIdStatus]}</Badge>}<Badge tone={u.role === 'MEMBER' ? 'neutral' : 'brand'}>{roleLabels[u.role]}</Badge>{u.status !== 'ACTIVE' && <Badge tone="danger">{accountStatusLabels[u.status]}</Badge>}
-          {u.id !== me.id && <div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'role', user: u })}>Change role</Button><Button size="sm" variant={u.status === 'ACTIVE' ? 'danger' : 'primary'} onClick={() => { setUserStatus.reset(); setDialog({ kind: 'status', user: u }); }}>{u.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'}</Button></div>}
+          {u.id !== me.id && <div className="flex gap-2">{u.studentIdStatus && <Button size="sm" variant="outline" onClick={() => setDialog({ kind: 'role', user: u })}>Change role</Button>}<Button size="sm" variant={u.status === 'ACTIVE' ? 'danger' : 'primary'} onClick={() => { setUserStatus.reset(); setDialog({ kind: 'status', user: u }); }}>{u.status === 'ACTIVE' ? 'Suspend' : 'Reactivate'}</Button></div>}
         </li>
       ))}</ul><Pagination page={data} onChange={setPage} /></> : <EmptyState title="No users match">Try another name or fewer filters.</EmptyState>}</QueryView>
       {dialog?.kind === 'role' && <RoleDialog user={dialog.user} onClose={close} />}
-      {dialog?.kind === 'status' && <ConfirmDialog title={`${suspending ? 'Suspend' : 'Reactivate'} ${dialog.user.fullName}?`} confirmLabel={suspending ? 'Suspend account' : 'Reactivate account'} danger={suspending} loading={setUserStatus.isPending} error={setUserStatus.error} onClose={close} onConfirm={() => setUserStatus.mutate({ id: dialog.user.id, status: suspending ? 'SUSPENDED' : 'ACTIVE' })}><p>{suspending ? 'They are logged out at once and can’t log in until you reactivate the account.' : 'They can log in again.'}</p></ConfirmDialog>}
+      {dialog?.kind === 'status' && <ConfirmDialog title={`${suspending ? 'Suspend' : 'Reactivate'} ${dialog.user.fullName}?`} confirmLabel={suspending ? 'Suspend account' : 'Reactivate account'} danger={suspending} loading={setUserStatus.isPending} error={setUserStatus.error} onClose={close} onConfirm={() => setUserStatus.mutate({ id: dialog.user.id, status: suspending ? 'SUSPENDED' : 'ACTIVE' })}><p>{suspending ? 'They are logged out at once, their listings are hidden, and they can’t log in until you reactivate the account.' : 'They can log in again.'}</p></ConfirmDialog>}
     </>
   );
 }

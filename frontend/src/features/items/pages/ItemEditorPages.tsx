@@ -17,5 +17,5 @@ export function EditItemPage() {
   useDocumentTitle('Edit listing');
   const { id = '' } = useParams();
   const user = useCurrentUser();
-  return <QueryView query={useItem(id)}>{(item) => item.owner.id === user.id ? <div className="mx-auto max-w-3xl"><PageHeader title="Edit listing" /><ItemEditor key={item.id} item={item} /></div> : <ForbiddenPage />}</QueryView>;
+  return <QueryView query={useItem(id)}>{(item) => item.owner.id === user.id && item.status !== 'REMOVED' ? <div className="mx-auto max-w-3xl"><PageHeader title="Edit listing" /><ItemEditor key={item.id} item={item} /></div> : <ForbiddenPage />}</QueryView>;
 }

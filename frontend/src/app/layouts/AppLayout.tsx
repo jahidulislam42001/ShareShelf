@@ -1,6 +1,7 @@
-import { ArrowLeftRight, Bell, Bookmark, Boxes, ChartNoAxesColumn, Flag, FolderTree, GraduationCap, History, House, IdCard, LogOut, Menu, Plus, Search, ShieldCheck, Tags, UserRound, Users, Wallet, X } from 'lucide-react';
+import { ArrowLeftRight, Bell, Bookmark, Boxes, Flag, FolderTree, Gavel, GraduationCap, History, House, IdCard, LayoutDashboard, LogOut, Menu, Plus, Search, ShieldCheck, Tags, UserRound, Users, Wallet, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useStaffQueue } from '@/features/admin/hooks/useAdmin';
 import { useAuth, useCurrentUser } from '@/features/auth/hooks/useAuth';
 import { VerificationBanner } from '@/features/student/components/VerificationSteps';
 import { useUnreadCount } from '@/features/notifications/hooks/useNotifications';
@@ -8,31 +9,45 @@ import { Avatar } from '@/shared/components/Avatar';
 import { Logo } from '@/shared/components/Brand';
 import { ButtonLink } from '@/shared/components/Button';
 import { roleLabels } from '@/shared/lib/labels';
-import type { Role } from '@/shared/types/domain';
+import type { CurrentUser, StaffQueue } from '@/shared/types/domain';
 import { cn } from '@/shared/utils/cn';
 import { ThemeMenu } from './ThemeMenu';
 
-interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean }
+interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean; /** What waits for a decision there. */ count?: (queue: StaffQueue) => number }
+interface NavGroup { title: string; items: NavItem[] }
 const s = 18;
-const groups: { title: string; roles?: Role[]; items: NavItem[] }[] = [
-  { title: 'Discover', items: [{ to: '/dashboard', label: 'Dashboard', icon: <House size={s} /> }, { to: '/browse', label: 'Browse items', icon: <Search size={s} /> }, { to: '/communities', label: 'Departments and clubs', icon: <GraduationCap size={s} /> }] },
-  { title: 'My shelf', items: [{ to: '/borrowings', label: 'Borrowing and lending', icon: <ArrowLeftRight size={s} /> }, { to: '/my-items', label: 'My items', icon: <Boxes size={s} /> }, { to: '/payments', label: 'Payments', icon: <Wallet size={s} /> }, { to: '/saved', label: 'Saved items', icon: <Bookmark size={s} /> }, { to: '/student-id', label: 'Student ID', icon: <IdCard size={s} /> }, { to: '/my-reports', label: 'My reports', icon: <Flag size={s} /> }] },
-  { title: 'Moderation', roles: ['MODERATOR', 'ADMIN'], items: [{ to: '/moderation', label: 'Reports and requests', icon: <ShieldCheck size={s} /> }] },
-  { title: 'Administration', roles: ['ADMIN'], items: [{ to: '/admin', label: 'Statistics', icon: <ChartNoAxesColumn size={s} />, end: true }, { to: '/admin/student-ids', label: 'Student IDs', icon: <IdCard size={s} /> }, { to: '/admin/users', label: 'Users', icon: <Users size={s} /> }, { to: '/admin/areas', label: 'Departments and clubs', icon: <FolderTree size={s} /> }, { to: '/admin/categories', label: 'Categories', icon: <Tags size={s} /> }, { to: '/admin/audit-logs', label: 'Audit log', icon: <History size={s} /> }] },
+const discover: NavGroup = { title: 'Discover', items: [{ to: '/dashboard', label: 'Dashboard', icon: <House size={s} /> }, { to: '/browse', label: 'Browse items', icon: <Search size={s} /> }, { to: '/communities', label: 'Departments and clubs', icon: <GraduationCap size={s} /> }] };
+const shelf: NavGroup = { title: 'My shelf', items: [{ to: '/borrowings', label: 'Borrowing and lending', icon: <ArrowLeftRight size={s} /> }, { to: '/my-items', label: 'My items', icon: <Boxes size={s} /> }, { to: '/payments', label: 'Payments', icon: <Wallet size={s} /> }, { to: '/saved', label: 'Saved items', icon: <Bookmark size={s} /> }, { to: '/student-id', label: 'Student ID', icon: <IdCard size={s} /> }, { to: '/my-reports', label: 'My reports', icon: <Flag size={s} /> }] };
+const reports: NavItem = { to: '/moderation', label: 'Reports and disputes', icon: <Gavel size={s} />, count: (q) => q.reports + q.disputes + q.memberships };
+const moderation: NavGroup = { title: 'Moderation', items: [reports] };
+const administration: NavGroup[] = [
+  { title: 'Decide', items: [{ to: '/admin', label: 'Admin dashboard', icon: <LayoutDashboard size={s} />, end: true }, { to: '/admin/student-ids', label: 'Student IDs', icon: <IdCard size={s} />, count: (q) => q.studentIds }, { to: '/admin/admins', label: 'Admin accounts', icon: <ShieldCheck size={s} />, count: (q) => q.adminRequests }, reports] },
+  { title: 'Manage', items: [{ to: '/admin/users', label: 'Users', icon: <Users size={s} /> }, { to: '/admin/listings', label: 'Listings', icon: <Boxes size={s} /> }, { to: '/admin/areas', label: 'Groups', icon: <FolderTree size={s} /> }, { to: '/admin/categories', label: 'Categories', icon: <Tags size={s} /> }, { to: '/admin/audit-logs', label: 'Audit log', icon: <History size={s} /> }] },
 ];
+const seeTheSite: NavGroup = { title: 'See the site', items: discover.items.slice(1) };
 
+/** Admins who are not students get no shelf of their own. */
+function groupsFor(user: CurrentUser): NavGroup[] {
+  const staff = user.role === 'ADMIN' ? administration : user.role === 'MODERATOR' ? [moderation] : [];
+  return user.student ? [discover, shelf, ...staff] : [...staff, seeTheSite];
+}
 function Navigation() {
   const user = useCurrentUser();
+  const queue = useStaffQueue(user.role !== 'MEMBER').data;
   return (
     <nav aria-label="Main" className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-      {groups.filter((g) => !g.roles || g.roles.includes(user.role)).map((group) => (
+      {groupsFor(user).map((group) => (
         <div key={group.title}>
           <p className="mb-1.5 px-3 text-xs font-medium text-muted">{group.title}</p>
-          {group.items.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition', isActive ? 'bg-cta text-on-brand' : 'text-muted hover:bg-border/60 hover:text-text')}>
-              {item.icon}{item.label}
-            </NavLink>
-          ))}
+          {group.items.map((item) => {
+            const count = (queue && item.count?.(queue)) ?? 0;
+            return (
+              <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => cn('group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition', isActive ? 'bg-cta text-on-brand' : 'text-muted hover:bg-border/60 hover:text-text')}>
+                {item.icon}{item.label}
+                {count > 0 && <span aria-label={`${count} waiting`} className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand/15 px-1.5 text-[11px] font-bold text-accent tabular-nums group-aria-[current=page]:bg-white/25 group-aria-[current=page]:text-on-brand">{count}</span>}
+              </NavLink>
+            );
+          })}
         </div>
       ))}
     </nav>

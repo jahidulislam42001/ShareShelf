@@ -14,13 +14,14 @@ interface Props {
   headline: string;
   /** What the form holds so far. The card on the lanyard fills in with it. */
   card?: Partial<StudentIdentity>;
-  staff?: boolean;
+  /** Shows an admin card instead of a student card. */
+  admin?: boolean;
   /** The link to the other form, in the top corner. */
   switchTo?: ReactNode;
   children: ReactNode;
 }
 /** Log in, sign up and password pages: the form on one side, the campus gate with a hanging student card on the other. */
-export function AuthShell({ title, intro, headline, card = {}, staff, switchTo, children }: Props) {
+export function AuthShell({ title, intro, headline, card = {}, admin, switchTo, children }: Props) {
   return (
     <div className="grid min-h-svh lg:grid-cols-[1fr_1.05fr]">
       <main id="main" className="flex flex-col px-5 py-6 sm:px-10 lg:px-14">
@@ -41,7 +42,7 @@ export function AuthShell({ title, intro, headline, card = {}, staff, switchTo, 
           <Scene className="-z-10 lg:bottom-32! [@media(max-height:44rem)]:lg:bottom-24!" variant="gate" />
           {/* The width follows the height of the window, so the whole card fits on a short screen. */}
           <div className="absolute top-0 left-1/2 hidden w-[min(21rem,48svh)] -translate-x-1/2 lg:block xl:left-[63%] xl:w-[min(22.5rem,48svh)]">
-            <div className="swing"><Lanyard><StudentIdCard identity={card} status={staff ? 'STAFF' : null} /></Lanyard></div>
+            <div className="swing"><Lanyard><StudentIdCard identity={card} status={admin ? 'ADMIN' : null} /></Lanyard></div>
           </div>
           <p className="display absolute inset-x-0 bottom-0 hidden h-32 [@media(max-height:44rem)]:h-24 items-center bg-bg/92 px-10 text-[clamp(1.35rem,1.9vw,1.75rem)] leading-snug lg:flex xl:px-14">{headline}</p>
         </div>

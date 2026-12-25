@@ -9,6 +9,9 @@ export const borrowingEffects = [queryKeys.borrowings, queryKeys.items, queryKey
 export const useBorrowings = (direction: Direction, group: BorrowingGroup, page = 0) => useQuery({ queryKey: [...queryKeys.borrowings, direction, group, page], queryFn: () => borrowingApi.list(direction, { group, page }), placeholderData: keepPreviousData });
 export const useBorrowing = (id: string) => useQuery({ queryKey: [...queryKeys.borrowings, id], queryFn: () => borrowingApi.get(id) });
 export const useConditionReports = (id: string) => useQuery({ queryKey: [...queryKeys.borrowings, id, 'conditions'], queryFn: () => borrowingApi.conditionReports(id) });
+/** Asks again now and then while the conversation is open, until the server can push new messages. */
+export const useMessages = (id: string, open: boolean) => useQuery({ queryKey: [...queryKeys.borrowings, id, 'messages'], queryFn: () => borrowingApi.messages(id), refetchInterval: open ? 20_000 : false });
+export const useSendMessage = (id: string, onSuccess: () => void) => useApiMutation((text: string) => borrowingApi.sendMessage(id, text), { invalidate: [[...queryKeys.borrowings, id, 'messages']], toastError: false, onSuccess });
 export const useRequestItem = (itemId: string, onSuccess: (borrowing: BorrowingDetail) => void) => useApiMutation((body: BorrowRequest) => borrowingApi.request(itemId, body), { invalidate: borrowingEffects, success: 'Request sent', toastError: false, onSuccess });
 
 const messages: Record<SimpleAction, string> = {

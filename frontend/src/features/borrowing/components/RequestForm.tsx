@@ -34,6 +34,7 @@ function LoadedForm({ item, availability }: { item: ItemDetail; availability: Av
       {startDate && returnDate && <div aria-live="polite" className="rounded-xl bg-surface-2 px-4 py-3.5 text-sm">
         <p className="font-medium">{formatRange(startDate, returnDate)}</p>
         <p className="mt-2 flex items-baseline justify-between gap-3 text-muted">{formatMoney(item.pricePerDay)} × {plural(inclusiveDays(startDate, returnDate), 'day')}<span className="text-xl font-bold text-text">{formatMoney(rentalTotal(item.pricePerDay, startDate, returnDate))}</span></p>
+        {item.deposit > 0 && <p className="mt-1.5 flex items-baseline justify-between gap-3 text-muted">Refundable deposit<span className="font-semibold text-text">{formatMoney(item.deposit)}</span></p>}
       </div>}
       {dateError && <p role="alert" className="text-[13px] text-danger">{dateError}</p>}
       <TextAreaField label="Message to the owner" rows={3} placeholder="What do you need it for?" error={errors.message?.message} {...register('message')} />

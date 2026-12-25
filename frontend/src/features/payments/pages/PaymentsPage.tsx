@@ -17,6 +17,8 @@ import { useMoneySummary, useTransactions } from '../hooks/usePayments';
 const kinds: Record<TransactionKind, { label: string; icon: ReactNode; sign: string; tone: string }> = {
   PAYMENT: { label: 'Paid', icon: <ArrowUpRight size={18} />, sign: '−', tone: '' },
   REFUND: { label: 'Refunded', icon: <Undo2 size={18} />, sign: '+', tone: 'text-success' },
+  DEPOSIT_RETURN: { label: 'Deposit returned', icon: <Undo2 size={18} />, sign: '+', tone: 'text-success' },
+  COMPENSATION: { label: 'From the deposit, for damage', icon: <ArrowDownLeft size={18} />, sign: '+', tone: 'text-success' },
   HELD: { label: 'On hold until the return', icon: <Hourglass size={18} />, sign: '', tone: 'text-muted' },
   EARNING: { label: 'Earned', icon: <ArrowDownLeft size={18} />, sign: '+', tone: 'text-success' },
   WITHDRAWAL: { label: 'Withdrawn', icon: <ArrowUpRight size={18} />, sign: '−', tone: '' },
@@ -53,6 +55,7 @@ export default function PaymentsPage() {
               <p className="text-base font-medium text-on-panel/75">On hold for you</p>
               <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums">{formatMoney(m.held)}</p>
               <p className="mt-3 text-sm leading-relaxed text-on-panel/70">Borrowers have paid this. It joins your balance when you confirm each return.</p>
+              {m.deposits > 0 && <p className="mt-3 border-t border-on-panel/15 pt-3 text-sm"><strong className="font-semibold">{formatMoney(m.deposits)}</strong> of your own deposits is on hold too. It comes back after each return.</p>}
             </div>
           </section>
           {withdrawing && <WithdrawDialog amount={m.balance} onClose={() => setWithdrawing(false)} />}

@@ -5,7 +5,7 @@ const points = [
   { icon: <IdCard size={20} />, title: 'Every student is checked', text: 'An administrator compares each student ID card with the account before anyone can lend or borrow.' },
   { icon: <HandCoins size={20} />, title: 'Owners know who has it', text: 'Once you approve a request, you see the borrower’s name, student ID, department and year.' },
   { icon: <EyeOff size={20} />, title: 'ID numbers stay private', text: 'Your profile only says you’re a verified student. Your ID, email and phone are never on it.' },
-  { icon: <Flag size={20} />, title: 'Report and block', text: 'Moderators review reports. Blocking someone ends all contact at once.' },
+  { icon: <Flag size={20} />, title: 'Report and block', text: 'Moderators review reports and take down bad listings. Blocking someone ends all contact at once.' },
 ];
 export function PrivacySection() {
   return (

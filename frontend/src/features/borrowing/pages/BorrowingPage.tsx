@@ -19,10 +19,11 @@ import { LoadingBlock, QueryView } from '@/shared/components/States';
 import { useDocumentTitle } from '@/shared/hooks/useDocumentTitle';
 import { formatDateTime, formatRange, inclusiveDays } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
-import type { BorrowingDetail } from '@/shared/types/domain';
+import type { BorrowingDetail, BorrowingStatus } from '@/shared/types/domain';
 import { plural } from '@/shared/utils/plural';
 import type { SimpleAction } from '../api/borrowingApi';
 import { ConditionReportDialog, ConditionReports } from '../components/ConditionReports';
+import { Conversation } from '../components/Conversation';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { useBorrowing, useBorrowingAction, useDispute, useRejectRequest } from '../hooks/useBorrowing';
 import { nextStep, type Step } from '../lib/nextStep';
@@ -32,6 +33,7 @@ const labels: Record<Step, string> = {
   'confirm-handover': 'I handed it over', 'confirm-receipt': 'I have the item', 'condition-handover': 'Record condition', 'condition-return': 'Record condition', 'request-return': 'Return the item',
   'confirm-return': 'It’s back with me', dispute: 'Raise a concern', review: 'Write a review',
 };
+const CLOSED: BorrowingStatus[] = ['RETURNED', 'REJECTED', 'CANCELLED'];
 const IMMEDIATE: Step[] = ['approve', 'accept-handover', 'confirm-handover', 'confirm-receipt', 'request-return', 'confirm-return'];
 
 export default function BorrowingPage() {
@@ -71,6 +73,7 @@ function BorrowingView({ borrowing: b }: { borrowing: BorrowingDetail }) {
               </div>}
             </section>
           )}
+          <Conversation borrowing={b} userId={user.id} canWrite={participant && !CLOSED.includes(b.status)} />
           <HandoverCard borrowing={b} />
           <ConditionReports borrowingId={b.id} />
         </div>
@@ -79,7 +82,6 @@ function BorrowingView({ borrowing: b }: { borrowing: BorrowingDetail }) {
           {(participant ? [other] : [b.owner, b.borrower]).map((person) => (
             <Card key={person.id}>
               <Link to={`/users/${person.id}`} className="flex items-center gap-4 hover:text-accent"><Avatar name={person.fullName} url={person.avatarUrl} /><span><span className="block font-medium">{person.fullName}</span><span className="block text-sm text-muted">{person.id === b.owner.id ? 'Owner' : 'Borrower'}</span></span></Link>
-              {person.id === b.borrower.id && <p className="mt-4 rounded-2xl rounded-tl-sm bg-surface-2 px-4 py-3 text-[15px]">{b.message}</p>}
               {person.id === b.borrower.id && b.borrowerIdentity && (
                 <div className="mt-5"><StudentIdCard identity={b.borrowerIdentity} photoUrl={b.borrower.avatarUrl} status="VERIFIED" /><p className="mt-3 text-[13px] text-muted">Checked against their student ID. Use it only for this loan. It’s hidden again when the loan ends.</p></div>
               )}
@@ -94,9 +96,9 @@ function BorrowingView({ borrowing: b }: { borrowing: BorrowingDetail }) {
           </Card>
         </div>
       </div>
-      {dialog === 'cancel' && <ConfirmDialog title="Cancel this borrowing?" confirmLabel="Cancel borrowing" danger loading={act.isPending} onClose={close} onConfirm={() => act.mutate('cancel')}><p>{other.fullName} will be told, and the dates open up for others.{b.payment && ` The full ${formatMoney(b.payment.amount)} goes back to ${b.borrower.id === user.id ? 'you' : b.borrower.fullName}.`} This can’t be undone.</p></ConfirmDialog>}
+      {dialog === 'cancel' && <ConfirmDialog title="Cancel this borrowing?" confirmLabel="Cancel borrowing" danger loading={act.isPending} onClose={close} onConfirm={() => act.mutate('cancel')}><p>{other.fullName} will be told, and the dates open up for others.{b.payment && ` The full ${formatMoney(b.payment.amount + b.payment.deposit)} goes back to ${b.borrower.id === user.id ? 'you' : b.borrower.fullName}.`} This can’t be undone.</p></ConfirmDialog>}
       {dialog === 'reject' && <ReasonDialog title="Decline this request?" intro={`${other.fullName} will see your reason.`} label="Reason" optional submitLabel="Decline request" loading={reject.isPending} error={reject.error} onSubmit={(r) => reject.mutate(r)} onClose={close} />}
-      {dialog === 'dispute' && <ReasonDialog title="Raise a concern" intro="This pauses the borrowing and asks a moderator to help. They’ll see the dates, the condition reports and what you write here." label="What is wrong?" minLength={10} submitLabel="Ask a moderator" loading={dispute.isPending} error={dispute.error} onSubmit={(r) => dispute.mutate(r)} onClose={close} />}
+      {dialog === 'dispute' && <ReasonDialog title="Raise a concern" intro="This pauses the borrowing and asks a moderator to help. They’ll see the dates, your messages, the condition reports and what you write here." label="What is wrong?" minLength={10} submitLabel="Ask a moderator" loading={dispute.isPending} error={dispute.error} onSubmit={(r) => dispute.mutate(r)} onClose={close} />}
       {dialog === 'pay' && <CheckoutDialog borrowing={b} onClose={close} />}
       {(dialog === 'plan-handover' || dialog === 'replan-handover') && <HandoverDialog borrowing={b} onClose={close} />}
       {(dialog === 'condition-handover' || dialog === 'condition-return') && <ConditionReportDialog borrowingId={b.id} stage={dialog === 'condition-handover' ? 'HANDOVER' : 'RETURN'} onClose={close} />}

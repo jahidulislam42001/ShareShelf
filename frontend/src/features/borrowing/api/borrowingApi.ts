@@ -2,7 +2,7 @@ import { http } from '@/shared/api/apiClient';
 import { endpoints } from '@/shared/api/endpoints';
 import { toImageForm } from '@/shared/lib/images';
 import type { LocalDate, Page } from '@/shared/types/api';
-import type { BorrowingDetail, BorrowingSummary, ConditionReport, ConditionStage, ItemCondition } from '@/shared/types/domain';
+import type { BorrowingDetail, BorrowingMessage, BorrowingSummary, ConditionReport, ConditionStage, ItemCondition } from '@/shared/types/domain';
 
 export type Direction = 'incoming' | 'outgoing';
 export type BorrowingGroup = 'ACTIVE' | 'PAST';
@@ -18,6 +18,8 @@ export const borrowingApi = {
   act: (id: string, action: SimpleAction) => http.post<BorrowingDetail>(endpoints.borrowings.action(id, action)),
   reject: (id: string, reason: string) => http.post<BorrowingDetail>(endpoints.borrowings.action(id, 'reject'), { reason }),
   dispute: (id: string, reason: string) => http.post<BorrowingDetail>(endpoints.borrowings.action(id, 'dispute'), { reason }),
+  messages: (id: string) => http.get<BorrowingMessage[]>(endpoints.borrowings.messages(id)),
+  sendMessage: (id: string, text: string) => http.post<BorrowingMessage>(endpoints.borrowings.messages(id), { text }),
   conditionReports: (id: string) => http.get<ConditionReport[]>(endpoints.borrowings.conditionReports(id)),
   addConditionReport: async (id: string, body: ConditionRequest, photos: File[]) => {
     const report = await http.post<ConditionReport>(endpoints.borrowings.conditionReports(id), body);

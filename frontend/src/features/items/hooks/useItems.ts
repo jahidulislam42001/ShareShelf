@@ -24,6 +24,6 @@ export const useSaveItem = (onSaved: (item: ItemDetail, photosFailed: boolean) =
   }
 }, { invalidate: affected, toastError: false, onSuccess: ({ item, photosFailed }) => onSaved(item, photosFailed) });
 
-const statusMessage: Record<ListingStatus, string> = { AVAILABLE: 'Your listing is live', PAUSED: 'Listing paused', ARCHIVED: 'Listing archived', DRAFT: 'Draft saved' };
+const statusMessage: Record<ListingStatus, string> = { REMOVED: 'Listing taken down', AVAILABLE: 'Your listing is live', PAUSED: 'Listing paused', ARCHIVED: 'Listing archived', DRAFT: 'Draft saved' };
 export const useSetListingStatus = () => useApiMutation(({ id, status }: { id: string; status: ListingStatus }) => itemsApi.update(id, { status }), { invalidate: affected, success: (item) => statusMessage[item.status] });
 export const useRemoveImage = (id: string) => useApiMutation((imageId: string) => itemsApi.removeImage(id, imageId), { invalidate: affected, success: 'Photo removed' });

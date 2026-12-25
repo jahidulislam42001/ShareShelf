@@ -104,7 +104,7 @@ export interface CurrentUser extends UserRef {
   status: AccountStatus;
   bio: string;
   phone: string | null;
-  /** Null for staff accounts that are not students. */
+  /** Null for administrators who are not students. */
   student: StudentRecord | null;
   primaryArea: AreaRef | null;
   memberships: Membership[];
@@ -122,6 +122,8 @@ export interface MoneySummary {
   balance: number;
   /** Paid for loans, without refunds. */
   spent: number;
+  /** Deposits this person paid and gets back after the return. */
+  deposits: number;
   /** What the borrowed items cost to buy, minus what was paid to borrow them. */
   saved: number;
 }
@@ -145,7 +147,8 @@ export interface PublicProfile extends UserRef {
 
 /* ---------- Items ---------- */
 export type ItemCondition = 'NEW' | 'LIKE_NEW' | 'GOOD' | 'FAIR';
-export type ListingStatus = 'DRAFT' | 'AVAILABLE' | 'PAUSED' | 'ARCHIVED';
+/** REMOVED means that a moderator or administrator took the listing down. Only they can put it back. */
+export type ListingStatus = 'DRAFT' | 'AVAILABLE' | 'PAUSED' | 'ARCHIVED' | 'REMOVED';
 export type ItemVisibility = 'GROUP' | 'SELECTED_GROUPS' | 'UNIVERSITY';
 export type Proximity = 'PRIMARY' | 'NEARBY' | 'OTHER';
 
@@ -175,6 +178,8 @@ export interface ItemSummary {
   maxBorrowDays: number;
   /** In whole taka, set by the owner. */
   pricePerDay: number;
+  /** Paid on top, and returned after the loan unless something was damaged. Zero when the owner asks for none. */
+  deposit: number;
   /** What the item costs to buy, if the owner told us. */
   purchasePrice: number | null;
   /** False while someone currently has the item. */
@@ -191,6 +196,8 @@ export interface ItemDetail extends ItemSummary {
   visibility: ItemVisibility;
   visibleAreas: AreaRef[];
   images: ItemImage[];
+  /** Why it was taken down. Only the owner and staff get it. */
+  removalReason: string | null;
 }
 
 /** A listing as its owner sees it. */
@@ -243,12 +250,16 @@ export type PaymentStatus = 'HELD' | 'RELEASED' | 'REFUNDED';
 export interface Payment {
   method: PaymentMethod;
   status: PaymentStatus;
+  /** The rent. The deposit comes on top. */
   amount: number;
+  deposit: number;
+  /** The part of the deposit that a moderator gave to the owner for damage or loss. */
+  depositKept: number;
   paidAt: Instant;
   /** When it was released or refunded. */
   settledAt: Instant | null;
 }
-export type TransactionKind = 'PAYMENT' | 'REFUND' | 'HELD' | 'EARNING' | 'WITHDRAWAL';
+export type TransactionKind = 'PAYMENT' | 'REFUND' | 'DEPOSIT_RETURN' | 'HELD' | 'EARNING' | 'COMPENSATION' | 'WITHDRAWAL';
 /** One line in a person's payment history, seen from their side. */
 export interface Transaction {
   id: string;
@@ -279,6 +290,8 @@ export interface BorrowingSummary {
   /** The daily price when the request was sent. Later price changes don't affect it. */
   pricePerDay: number;
   totalPrice: number;
+  /** Fixed when the request was sent, like the price. */
+  deposit: number;
   /** Null until the borrower has paid. */
   payment: Payment | null;
   createdAt: Instant;
@@ -293,6 +306,14 @@ export interface BorrowingDetail extends BorrowingSummary {
   reviewedByMe: boolean;
   /** The borrower's checked student ID. Only the owner gets it, from approval until the loan ends, and staff during a dispute. */
   borrowerIdentity: StudentIdentity | null;
+}
+
+/** One message between the owner and the borrower. Moderators can read them during a dispute. */
+export interface BorrowingMessage {
+  id: UUID;
+  author: UserRef;
+  text: string;
+  createdAt: Instant;
 }
 
 export type ConditionStage = 'HANDOVER' | 'RETURN';
@@ -370,6 +391,9 @@ export type NotificationType =
   | 'REVIEW_RECEIVED'
   | 'MEMBERSHIP'
   | 'STUDENT_ID'
+  | 'ADMIN_REQUEST'
+  | 'MESSAGE'
+  | 'LISTING_REMOVED'
   | 'MODERATION'
   | 'ITEM_AVAILABLE';
 
@@ -389,15 +413,54 @@ export interface AdminUser extends UserRef {
   email: string;
   role: Role;
   status: AccountStatus;
+  /** Null for administrators who are not students. */
   studentIdStatus: StudentIdStatus | null;
   primaryArea: AreaRef | null;
   moderatedAreas: AreaRef[];
   createdAt: Instant;
 }
 
+/** Someone who asked for an administrator account. The account exists only after another administrator approves. */
+export interface AdminRequest {
+  id: UUID;
+  fullName: string;
+  email: string;
+  position: string;
+  reason: string;
+  emailVerified: boolean;
+  createdAt: Instant;
+}
+
+export interface AdminListing {
+  id: UUID;
+  title: string;
+  categorySlug: string;
+  coverImageUrl: string | null;
+  owner: UserRef;
+  area: AreaRef;
+  status: ListingStatus;
+  pricePerDay: number;
+  removalReason: string | null;
+  createdAt: Instant;
+}
+
+/** How many things wait for a decision by the signed-in moderator or administrator. */
+export interface StaffQueue {
+  reports: number;
+  disputes: number;
+  memberships: number;
+  /** Zero for moderators, who don't handle these. */
+  studentIds: number;
+  adminRequests: number;
+}
+
 export interface PlatformStatistics {
-  totalMembers: number;
-  activeMembers: number;
+  students: number;
+  verifiedStudents: number;
+  /** Rent and deposits that the site holds right now, in taka. */
+  moneyHeld: number;
+  /** Everything released to owners so far. */
+  moneyReleased: number;
   totalCommunities: number;
   totalListings: number;
   availableItems: number;

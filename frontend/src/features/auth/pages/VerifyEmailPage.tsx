@@ -15,11 +15,17 @@ export default function VerifyEmailPage() {
   const client = useQueryClient();
   const token = useSearchParams()[0].get('token') ?? '';
   // A link works once, so the result is kept: re-rendering must not send the token twice.
-  const verification = useQuery({ queryKey: ['verify-email', token], queryFn: async () => { await authApi.verifyEmail(token); return true; }, staleTime: Infinity, retry: false, refetchOnWindowFocus: false });
+  const verification = useQuery({ queryKey: ['verify-email', token], queryFn: () => authApi.verifyEmail(token), staleTime: Infinity, retry: false, refetchOnWindowFocus: false });
   useEffect(() => { if (verification.data) void client.invalidateQueries({ queryKey: queryKeys.me }); }, [verification.data, client]);
+  const admin = verification.data?.admin;
   return (
-    <AuthShell title="Confirm your email" headline="One more step, and the shelf is yours.">
-      {verification.isPending ? <LoadingBlock rows={1} /> : verification.error ? <ErrorState error={verification.error} /> : (
+    <AuthShell admin={admin} title="Confirm your email" headline={admin ? 'Keep every loan fair, and every student safe.' : 'One more step, and the shelf is yours.'}>
+      {verification.isPending ? <LoadingBlock rows={1} /> : verification.error ? <ErrorState error={verification.error} /> : admin ? (
+        <div>
+          <p className="text-[15px] text-muted">Your email is confirmed. An administrator reads your request next, and we’ll email you the answer.</p>
+          <ButtonLink to="/" variant="outline" className="mt-7 w-full">Back to the home page</ButtonLink>
+        </div>
+      ) : (
         <div>
           <p className="text-[15px] text-muted">Your email is confirmed. Add a photo of your student ID next, and you can start.</p>
           <ButtonLink to={user ? '/student-id' : '/login'} className="mt-7 w-full">{user ? 'Add your student ID' : 'Log in'}</ButtonLink>

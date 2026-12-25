@@ -1,7 +1,7 @@
 import { inclusiveDays, today } from '@/shared/lib/dates';
 import type { BorrowingStatus, ItemCondition, PlaceType } from '@/shared/types/domain';
 import { db, newId, now, type BorrowingRow, type UserRow } from '../db';
-import { findItem, findUser, hasConflict, isBlocked, moderates, notify, requireVerifiedStudent, settlePayment, toBorrowingDetail, toBorrowingSummary, toReview, userRef } from '../mappers';
+import { findItem, findUser, hasConflict, isBlocked, moderates, notify, requireVerifiedStudent, settlePayment, staffFor, toBorrowingDetail, toBorrowingSummary, toReview, userRef } from '../mappers';
 import { conflict, forbidden, invalid, notFound, paginate, route } from '../server';
 import { oneOf, storeImages, text } from './util';
 
@@ -40,7 +40,7 @@ route('POST', '/items/:id/requests', ({ user, params, body }) => {
   if (hasConflict(item.id, startDate, returnDate)) throw conflict('DATE_CONFLICT', 'Someone already has these dates. Choose different ones.');
   if (db.borrowings.some((b) => b.itemId === item.id && b.borrowerId === user.id && b.status === 'PENDING')) throw conflict('DUPLICATE_REQUEST', 'You already have a request waiting for this item.');
   const row: BorrowingRow = {
-    id: newId(), itemId: item.id, borrowerId: user.id, ownerId: item.ownerId, startDate, returnDate, pricePerDay: item.pricePerDay, status: 'PENDING', message: text(body, 'message', { max: 500, label: 'A message' }),
+    id: newId(), itemId: item.id, borrowerId: user.id, ownerId: item.ownerId, startDate, returnDate, pricePerDay: item.pricePerDay, deposit: item.deposit, status: 'PENDING', message: text(body, 'message', { max: 500, label: 'A message' }),
     rejectionReason: null, disputeReason: null, handover: null, payment: null, events: [], createdAt: now(),
   };
   log(row, user, 'REQUESTED', 'Sent a borrowing request');
@@ -170,8 +170,25 @@ route('POST', '/borrowings/:id/dispute', ({ user, params, body }) => {
   log(b, user, 'DISPUTED', 'Raised a concern');
   const item = itemOf(b);
   notify(other(b, user), 'DISPUTE', `${user.fullName} raised a concern`, `A moderator will look at the borrowing of ${item.title}.`, linkTo(b));
-  db.users.filter((u) => u.role === 'MODERATOR' && moderates(u, item.areaId)).forEach((u) => notify(u.id, 'DISPUTE', 'A dispute needs review', item.title, '/moderation/disputes'));
+  staffFor(item.areaId).forEach((u) => notify(u.id, 'DISPUTE', 'A dispute needs review', item.title, '/moderation/disputes'));
   return toBorrowingDetail(b, user);
+});
+
+/** The two people involved write here. Staff can read along only while they settle a dispute. */
+route('GET', '/borrowings/:id/messages', ({ user, params }) => {
+  const b = db.borrowings.find((x) => x.id === params.id);
+  if (!b || !(b.ownerId === user.id || b.borrowerId === user.id || (b.status === 'DISPUTED' && moderates(user, itemOf(b).areaId)))) throw notFound('This borrowing');
+  return db.messages.filter((m) => m.borrowingId === b.id).sort((a, x) => a.createdAt.localeCompare(x.createdAt)).map(({ id, authorId, text: body, createdAt }) => ({ id, author: userRef(authorId), text: body, createdAt }));
+});
+route('POST', '/borrowings/:id/messages', ({ user, params, body }) => {
+  const b = participant(params.id, user);
+  if (!ACTIVE.includes(b.status)) throw conflict('CONVERSATION_CLOSED', 'This borrowing is over, so the conversation is closed.');
+  if (isBlocked(b.ownerId, b.borrowerId)) throw forbidden('You can’t interact with this person.');
+  const row = { id: newId(), borrowingId: b.id, authorId: user.id, text: text(body, 'text', { max: 1000, label: 'A message' }), createdAt: now() };
+  db.messages.push(row);
+  // One notification per conversation is enough until it is read.
+  if (!db.notifications.some((n) => n.userId === other(b, user) && n.type === 'MESSAGE' && !n.read && n.link === linkTo(b))) notify(other(b, user), 'MESSAGE', `${user.fullName} sent you a message`, `About ${itemOf(b).title}.`, linkTo(b));
+  return { id: row.id, author: userRef(user.id), text: row.text, createdAt: row.createdAt };
 });
 
 route('GET', '/borrowings/:id/condition-reports', ({ user, params }) => {
@@ -216,8 +233,14 @@ route('POST', '/borrowings/:id/reviews', ({ user, params, body }) => {
   return toReview(row);
 });
 
-/** Stands in for the server's scheduled task. Each borrowing gets each reminder once. */
+/** Stands in for the server's scheduled task. Requests that nobody answered or paid for end on their first day, and each borrowing gets each reminder once. */
 export function runReminders(): void {
+  db.borrowings.filter((b) => b.startDate < today() && (b.status === 'PENDING' || (b.status === 'APPROVED' && !b.payment))).forEach((b) => {
+    const unpaid = b.status === 'APPROVED';
+    b.status = 'CANCELLED';
+    b.events.push({ id: newId(), type: 'EXPIRED', message: unpaid ? 'Did not pay before the first day, so the dates are open again' : 'Did not answer before the first day, so the request ended', actorId: unpaid ? b.borrowerId : b.ownerId, createdAt: now() });
+    [b.ownerId, b.borrowerId].forEach((id) => notify(id, 'REQUEST_CANCELLED', `The request for ${itemOf(b).title} ended`, unpaid ? 'It wasn’t paid in time.' : 'It wasn’t answered in time.', linkTo(b)));
+  });
   db.borrowings.filter((b) => b.status === 'BORROWED').forEach((b) => {
     const left = inclusiveDays(today(), b.returnDate) - 1;
     const type = left < 0 ? 'OVERDUE' : left <= 1 ? 'RETURN_DUE' : null;

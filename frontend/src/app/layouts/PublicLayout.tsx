@@ -6,6 +6,7 @@ import { Logo } from '@/shared/components/Brand';
 import { ButtonLink } from '@/shared/components/Button';
 import { Scene } from '@/shared/components/Scene';
 import { university } from '@/shared/config/university';
+import { homeFor } from '@/shared/lib/homeFor';
 import { cn } from '@/shared/utils/cn';
 import { ThemeMenu } from './ThemeMenu';
 
@@ -35,7 +36,7 @@ export function SiteHeader() {
             </nav>
             <div className="flex items-center gap-1.5">
               <ThemeMenu />
-              {user ? <ButtonLink to="/dashboard" size="sm">Dashboard</ButtonLink> : (
+              {user ? <ButtonLink to={homeFor(user)} size="sm">Dashboard</ButtonLink> : (
                 <>
                   <ButtonLink to="/login" size="sm" variant="ghost" className="max-sm:hidden">Log in</ButtonLink>
                   <ButtonLink to="/register" size="sm">Sign up</ButtonLink>
@@ -72,7 +73,7 @@ function SiteFooter() {
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">Earn from the things you own, and borrow what you’d rather not buy, with verified students on your own campus.</p>
           </div>
           {column('Explore', [{ to: '/browse', label: 'Browse items' }, { to: '/communities', label: 'Departments and clubs' }, { to: '/items/new', label: 'List an item' }])}
-          {column('Learn', [{ to: '/how-it-works', label: 'How it works' }, { to: '/safety', label: 'Safety and privacy' }, { to: '/register', label: 'Create an account' }])}
+          {column('Learn', [{ to: '/how-it-works', label: 'How it works' }, { to: '/safety', label: 'Safety and privacy' }, { to: '/register', label: 'Create an account' }, { to: '/login?as=admin', label: 'Admin log in' }])}
         </div>
         <p className="mt-12 border-t border-border pt-6 text-[13px] text-muted">© {new Date().getFullYear()} ShareShelf. {university.disclaimer}</p>
       </div>

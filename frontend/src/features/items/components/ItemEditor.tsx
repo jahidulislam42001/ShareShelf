@@ -34,7 +34,7 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
     resolver: zodResolver(itemSchema),
     defaultValues: {
       title: item?.title ?? '', description: item?.description ?? '', instructions: item?.instructions ?? '', categoryId: item?.category.id ?? '', condition: item?.condition,
-      areaId: item?.area.id ?? user.primaryArea?.id ?? '', visibility: item?.visibility ?? 'UNIVERSITY', visibleAreaIds: item?.visibleAreas.map((a) => a.id) ?? [], maxBorrowDays: item?.maxBorrowDays ?? 7, pricePerDay: item?.pricePerDay, purchasePrice: item?.purchasePrice ?? null,
+      areaId: item?.area.id ?? user.primaryArea?.id ?? '', visibility: item?.visibility ?? 'UNIVERSITY', visibleAreaIds: item?.visibleAreas.map((a) => a.id) ?? [], maxBorrowDays: item?.maxBorrowDays ?? 7, pricePerDay: item?.pricePerDay, deposit: item?.deposit ?? 0, purchasePrice: item?.purchasePrice ?? null,
     },
   });
   const save = useSaveItem((saved, photosFailed) => {
@@ -43,7 +43,7 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
     navigate(photosFailed ? `/items/${saved.id}/edit` : `/items/${saved.id}`);
   });
   const submit = (status: 'DRAFT' | 'AVAILABLE' | undefined) => handleSubmit((body) => save.mutate({ id: item?.id, body, status, photos }, {
-    onError: (e) => applyFieldErrors(e, setError, ['title', 'description', 'categoryId', 'condition', 'areaId', 'visibleAreaIds', 'maxBorrowDays', 'pricePerDay', 'purchasePrice']),
+    onError: (e) => applyFieldErrors(e, setError, ['title', 'description', 'categoryId', 'condition', 'areaId', 'visibleAreaIds', 'maxBorrowDays', 'pricePerDay', 'deposit', 'purchasePrice']),
   }));
   const visibility = watch('visibility');
   const pricePerDay = watch('pricePerDay');
@@ -87,7 +87,10 @@ export function ItemEditor({ item }: { item?: ItemDetail }) {
             <TextField label="Price per day, in taka" type="number" inputMode="numeric" min={1} hint={pricePerDay > 0 ? `A 3-day loan earns you ${formatMoney(pricePerDay * 3)}.` : 'You can change it later.'} error={errors.pricePerDay?.message} {...register('pricePerDay', { valueAsNumber: true })} />
             <TextField label="Price to buy one new" optional type="number" inputMode="numeric" min={1} hint="Shows borrowers what they save." error={errors.purchasePrice?.message} {...register('purchasePrice', { setValueAs: (v: string | number | null) => (v === '' || v === null ? null : Number(v)) })} />
           </div>
-          <TextField label="Longest loan, in days" type="number" min={1} max={90} className="max-w-60" error={errors.maxBorrowDays?.message} {...register('maxBorrowDays', { valueAsNumber: true })} />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField label="Refundable deposit, in taka" optional type="number" inputMode="numeric" min={0} hint="Covers damage or loss. The borrower gets it back after a good return." error={errors.deposit?.message} {...register('deposit', { setValueAs: (v: string | number) => (v === '' ? 0 : Number(v)) })} />
+            <TextField label="Longest loan, in days" type="number" min={1} max={90} error={errors.maxBorrowDays?.message} {...register('maxBorrowDays', { valueAsNumber: true })} />
+          </div>
           <TextAreaField label="Instructions" optional hint="How to look after it. Don’t include your address or phone number." error={errors.instructions?.message} {...register('instructions')} />
         </div>
       </Card>

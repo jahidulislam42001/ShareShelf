@@ -26,10 +26,12 @@ export default function ProfilePage() {
   useDocumentTitle('Your profile');
   const user = useCurrentUser();
   const [section, setSection] = useState<Section>('details');
+  // Groups, blocking and a public profile are for students.
+  const student = !!user.student;
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Your profile" action={<div className="flex flex-wrap gap-2.5">{user.student && <ButtonLink variant="outline" size="sm" to="/student-id">Student ID</ButtonLink>}<ButtonLink variant="outline" size="sm" to={`/users/${user.id}`}>See public profile</ButtonLink></div>} />
-      <Tabs label="Profile sections" value={section} onChange={setSection} items={[{ value: 'details', label: 'Details' }, { value: 'communities', label: 'Departments and clubs' }, { value: 'security', label: 'Password' }, { value: 'blocked', label: 'Blocked people' }]} />
+      <PageHeader title="Your profile" action={student && <div className="flex flex-wrap gap-2.5"><ButtonLink variant="outline" size="sm" to="/student-id">Student ID</ButtonLink><ButtonLink variant="outline" size="sm" to={`/users/${user.id}`}>See public profile</ButtonLink></div>} />
+      <Tabs label="Profile sections" value={section} onChange={setSection} items={[{ value: 'details', label: 'Details' }, ...(student ? [{ value: 'communities' as const, label: 'Departments and clubs' }] : []), { value: 'security', label: 'Password' }, ...(student ? [{ value: 'blocked' as const, label: 'Blocked people' }] : [])]} />
       {section === 'details' && <Details />}
       {section === 'communities' && <Communities />}
       {section === 'security' && <Password />}

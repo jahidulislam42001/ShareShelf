@@ -11,16 +11,20 @@ export interface AreaRow { id: string; name: string; type: AreaType; parentId: s
 export interface MembershipRow { id: string; userId: string; areaId: string; type: MembershipType; status: MembershipStatus; message: string; joinedAt: string }
 export interface CategoryRow { id: string; name: string; slug: string; active: boolean }
 export interface ImageRow { id: string; url: string }
-export interface ItemRow { id: string; ownerId: string; title: string; description: string; instructions: string; categoryId: string; condition: ItemCondition; status: ListingStatus; areaId: string; visibility: ItemVisibility; visibleAreaIds: string[]; maxBorrowDays: number; pricePerDay: number; purchasePrice: number | null; images: ImageRow[]; createdAt: string }
+export interface ItemRow { id: string; ownerId: string; title: string; description: string; instructions: string; categoryId: string; condition: ItemCondition; status: ListingStatus; areaId: string; visibility: ItemVisibility; visibleAreaIds: string[]; maxBorrowDays: number; pricePerDay: number; deposit: number; purchasePrice: number | null; images: ImageRow[]; removalReason: string | null; createdAt: string }
 export interface BlackoutRow { id: string; itemId: string; startDate: string; endDate: string }
 export interface EventRow { id: string; type: string; message: string; actorId: string; createdAt: string }
-export interface BorrowingRow { id: string; itemId: string; borrowerId: string; ownerId: string; startDate: string; returnDate: string; pricePerDay: number; status: BorrowingStatus; message: string; rejectionReason: string | null; disputeReason: string | null; handover: Handover | null; payment: Payment | null; events: EventRow[]; createdAt: string }
+export interface BorrowingRow { id: string; itemId: string; borrowerId: string; ownerId: string; startDate: string; returnDate: string; pricePerDay: number; deposit: number; status: BorrowingStatus; message: string; rejectionReason: string | null; disputeReason: string | null; handover: Handover | null; payment: Payment | null; events: EventRow[]; createdAt: string }
+export interface MessageRow { id: string; borrowingId: string; authorId: string; text: string; createdAt: string }
 export interface ConditionRow { id: string; borrowingId: string; stage: ConditionStage; condition: ItemCondition; description: string; existingDamage: string; images: ImageRow[]; authorId: string; createdAt: string }
 export interface ReviewRow { id: string; borrowingId: string; authorId: string; subjectId: string; reliability: number; communication: number; itemCondition: number; overall: number; comment: string; createdAt: string }
 export interface NotificationRow { id: string; userId: string; type: NotificationType; title: string; body: string; link: string | null; read: boolean; createdAt: string }
 export interface ReportRow { id: string; reporterId: string; targetType: ReportTarget; targetId: string; category: ReportCategory; description: string; status: ReportStatus; areaId: string | null; history: { id: string; status: ReportStatus; note: string; actorId: string; createdAt: string }[]; createdAt: string }
 export interface WithdrawalRow { id: string; userId: string; amount: number; method: PayoutMethod; createdAt: string }
-export interface EmailRow { id: string; to: string; subject: string; body: string; link: string; token: string; purpose: 'VERIFY' | 'RESET'; used: boolean; createdAt: string }
+export type EmailPurpose = 'VERIFY' | 'RESET' | 'ADMIN_DECISION';
+export interface EmailRow { id: string; to: string; subject: string; body: string; link: string; token: string; purpose: EmailPurpose; used: boolean; createdAt: string }
+/** Kept apart from users, so that nobody can log in before the approval. */
+export interface AdminRequestRow { id: string; fullName: string; email: string; password: string; position: string; reason: string; emailVerified: boolean; status: 'PENDING' | 'REJECTED'; createdAt: string }
 
 export interface Database {
   users: UserRow[];
@@ -41,9 +45,11 @@ export interface Database {
   auditLogs: { id: string; action: string; detail: string; actorId: string; createdAt: string }[];
   sessions: { token: string; userId: string }[];
   emails: EmailRow[];
+  messages: MessageRow[];
+  adminRequests: AdminRequestRow[];
 }
 
-const KEY = 'shareshelf.mockdb.v4';
+const KEY = 'shareshelf.mockdb.v5';
 export const db: Database = seed();
 
 export function loadPersisted(): void {

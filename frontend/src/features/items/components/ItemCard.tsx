@@ -14,7 +14,7 @@ export function SaveButton({ item, className }: { item: ItemSummary; className?:
   const { user } = useAuth();
   const navigate = useNavigate();
   const toggle = useToggleSaved();
-  if (user?.id === item.owner.id) return null;
+  if (user && (user.id === item.owner.id || !user.student)) return null;
   return (
     <button type="button" aria-pressed={item.savedByMe} aria-label={item.savedByMe ? `Remove ${item.title} from saved items` : `Save ${item.title}`} disabled={toggle.isPending}
       onClick={() => (user ? toggle.mutate({ id: item.id, saved: item.savedByMe }) : navigate('/login', { state: { from: `/items/${item.id}` } }))}
@@ -37,7 +37,7 @@ export function ItemCard({ item }: { item: ItemSummary }) {
         <p className="mt-2 flex items-center gap-1.5 text-sm text-muted"><MapPin size={14} className="shrink-0 text-accent" />{item.area.name}{item.proximity === 'PRIMARY' ? ', your department' : item.proximity === 'NEARBY' ? ', related' : ''}</p>
         <p className="mt-1 text-sm text-muted">{conditionLabels[item.condition]}, up to {plural(item.maxBorrowDays, 'day')}</p>
         <p className="mt-1 truncate text-sm text-muted">Lent by {item.owner.fullName}</p>
-        <div className="mt-auto pt-4"><div className="flex items-center justify-between gap-3 border-t border-border pt-3.5 text-[13px]"><p className="text-lg font-bold">{formatMoney(item.pricePerDay)}<span className="text-[13px] font-normal text-muted"> a day</span></p><span className="flex min-w-0 items-center gap-2 text-muted"><Rating value={item.ownerRating} className="shrink-0" /></span></div></div>
+        <div className="mt-auto pt-4"><div className="flex flex-wrap items-center justify-between gap-x-3 border-t border-border pt-3.5 text-[13px]"><p className="text-lg font-bold whitespace-nowrap">{formatMoney(item.pricePerDay)}<span className="text-[13px] font-normal text-muted"> a day</span></p><span className="flex min-w-0 items-center gap-2 text-muted"><Rating value={item.ownerRating} className="shrink-0" /></span></div></div>
       </div>
     </article>
   );

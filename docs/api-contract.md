@@ -18,9 +18,10 @@ Endpoints marked * were added while building the frontend and are not in the ori
 | Method and path | Purpose |
 | --- | --- |
 | POST `/auth/register` | `fullName`, `studentId`, `academicYear`, `departmentId`, `email`, `password`, `studentConfirmed` |
-| POST `/auth/login`, `/auth/logout` | Session |
+| POST `/auth/login`, `/auth/logout` | Session. `asAdmin: true` refuses accounts that aren't administrators, with the code NOT_ADMIN. A request for an admin account that is still open or declined answers ADMIN_PENDING or ADMIN_DECLINED |
+| POST `/auth/admin-requests`* | Ask for an admin account: `fullName`, `email`, `position`, `reason`, `password` |
 | GET `/auth/me` | The signed-in person |
-| POST `/auth/verify-email`, `/auth/resend-verification`* | Email confirmation |
+| POST `/auth/verify-email`, `/auth/resend-verification`* | Email confirmation. The answer has `admin`, true for a request for an admin account |
 | POST `/auth/forgot-password`, `/auth/reset-password` | Password reset |
 | GET, PATCH `/users/me` | Own profile |
 | POST `/users/me/avatar`*, PUT `/users/me/password`*, GET `/users/me/blocks`* | Photo, password, blocked people |
@@ -28,7 +29,7 @@ Endpoints marked * were added while building the frontend and are not in the ori
 | GET `/users/{id}`, `/users/{id}/reviews`, `/users/{id}/items`* | Public profile |
 | POST, DELETE `/users/{id}/block`* | Block and unblock |
 
-`CurrentUser.student` holds the ID number, department, year and `status` (MISSING, PENDING, VERIFIED, REJECTED), or null for staff accounts. A public profile carries only `studentVerified`, `department` and `academicYear`.
+`CurrentUser.student` holds the ID number, department, year and `status` (MISSING, PENDING, VERIFIED, REJECTED), or null for admin accounts. A public profile carries only `studentVerified`, `department` and `academicYear`.
 
 ## Departments and clubs
 | Method and path | Purpose |
@@ -54,7 +55,7 @@ A department or club is called a community in the paths. A community and its are
 
 An item's `visibility` is GROUP, SELECTED_GROUPS or UNIVERSITY.
 
-Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `pricePerDay`, fixed when the request is sent, `totalPrice`, and `payment` (null until paid). Amounts are whole taka.
+Items carry `pricePerDay`, `deposit` (0 for none) and `purchasePrice` (or null). A listing that was taken down has the status REMOVED and a `removalReason`. Borrowings carry `pricePerDay` and `deposit`, fixed when the request is sent, `totalPrice`, and `payment` (null until paid). Amounts are whole taka.
 
 ## Borrowing
 | Method and path | Purpose |
@@ -66,6 +67,7 @@ Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `price
 | POST `/borrowings/{id}/handover`, `/accept-handover`*, `/confirm-handover`*, `/confirm-receipt`* | Plan and confirm the handover |
 | POST `/borrowings/{id}/request-return`, `/confirm-return`, `/dispute` | Return, or raise a concern |
 | GET, POST `/borrowings/{id}/condition-reports`; POST `/borrowings/{id}/condition-reports/{reportId}/images`* | Condition |
+| GET, POST `/borrowings/{id}/messages`* | The conversation, oldest first. POST takes `text` |
 | POST `/borrowings/{id}/reviews` | Review |
 
 `borrowerIdentity` on a borrowing has the borrower's name, student ID, department and year. The server fills it only for the owner while a loan is approved or running, and for moderators during a dispute. Otherwise it is null.
@@ -74,11 +76,11 @@ Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `price
 | Method and path | Purpose |
 | --- | --- |
 | POST `/borrowings/{id}/pay`* | `method` (BKASH, NAGAD, CARD). Answers `{ redirectUrl }`, the provider's page to open, or null when the payment is already complete, as in the simulation |
-| GET `/payments/summary`* | `earned`, `held`, `balance`, `spent`, `saved` |
-| GET `/payments`* | History, one line per payment, refund, held amount, earning or withdrawal |
+| GET `/payments/summary`* | `earned`, `held`, `balance`, `spent`, `saved`, `deposits` (own deposits on hold) |
+| GET `/payments`* | History, one line per payment, refund, held amount, earning, returned deposit, compensation or withdrawal |
 | POST `/payments/withdrawals`* | Withdraws the balance, with `method` (BKASH, NAGAD, BANK) |
 
-`payment` has `method`, `status` (HELD, RELEASED, REFUNDED), `amount`, `paidAt` and `settledAt`. The server also needs a webhook for the provider's confirmation, which the frontend doesn't call.
+`payment` has `method`, `status` (HELD, RELEASED, REFUNDED), `amount` (the rent), `deposit`, `depositKept` (what the owner got of it), `paidAt` and `settledAt`. The server also needs a webhook for the provider's confirmation, which the frontend doesn't call.
 
 ## Notifications and reports
 | Method and path | Purpose |
@@ -91,7 +93,11 @@ Items carry `pricePerDay` and `purchasePrice` (or null). Borrowings carry `price
 | Method and path | Role |
 | --- | --- |
 | GET `/admin/reports`; GET, PATCH `/admin/reports/{id}`* | Both |
-| GET `/admin/disputes`*, POST `/admin/disputes/{id}/resolve` | Both |
+| GET `/admin/disputes`*, POST `/admin/disputes/{id}/resolve` | Both. `outcome`, `note`, and `keepDeposit` for the outcome RETURNED |
+| GET `/admin/queue`* | Both. How many reports, disputes, club requests, student IDs and admin requests wait for this person |
+| POST `/admin/items/{id}/take-down`*, `/admin/items/{id}/restore`* | Both. Taking down needs a `reason` |
+| GET `/admin/items`* | Administrator. All listings, by `q` and `status` |
+| GET `/admin/requests`*, PATCH `/admin/requests/{id}`* | Administrator. `status` APPROVED or REJECTED, with a `reason` for a rejection |
 | GET `/admin/membership-requests`*, PATCH `/admin/membership-requests/{id}`* | Both |
 | GET `/admin/statistics`, `/admin/users`, `/admin/audit-logs`* | Administrator |
 | PATCH `/admin/users/{id}/status`, `/admin/users/{id}/role`* | Administrator |

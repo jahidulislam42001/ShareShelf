@@ -11,5 +11,6 @@ export interface ItemRequest {
   visibleAreaIds: string[];
   maxBorrowDays: number;
   pricePerDay: number;
+  deposit: number;
   purchasePrice: number | null;
 }

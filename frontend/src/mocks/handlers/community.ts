@@ -1,6 +1,6 @@
 import { db, newId, now } from '../db';
-import { activeMemberships, descendantIds, findArea, isCommunity, moderates, neighborIds, notify, primaryAreaId, toArea, toCommunity, toCommunityDetail, toCurrentUser, userRef } from '../mappers';
-import { conflict, notFound, paginate, route } from '../server';
+import { activeMemberships, descendantIds, findArea, findUser, isCommunity, neighborIds, notify, primaryAreaId, staffFor, toArea, toCommunity, toCommunityDetail, toCurrentUser, userRef } from '../mappers';
+import { conflict, forbidden, notFound, paginate, route } from '../server';
 
 const matches = (name: string, query: string | null) => name.toLowerCase().includes((query ?? '').trim().toLowerCase());
 const community = (id = '') => {
@@ -30,13 +30,14 @@ route('GET', '/communities/:id/members', ({ params, query, user: _user }) =>
 
 function join(userId: string, areaId: string, message: string) {
   const area = community(areaId);
+  if (!findUser(userId).student) throw forbidden('Groups are for student accounts.');
   const existing = db.memberships.find((m) => m.userId === userId && m.areaId === area.id);
   if (existing?.status === 'ACTIVE' || existing?.status === 'PENDING') throw conflict('ALREADY_MEMBER', 'You already joined, or your request is waiting.');
   if (existing?.status === 'SUSPENDED') throw conflict('MEMBERSHIP_SUSPENDED', 'Your membership here is suspended.');
   db.memberships = db.memberships.filter((m) => m !== existing);
   const open = area.joinPolicy === 'OPEN';
   db.memberships.push({ id: newId(), userId, areaId: area.id, type: open && !primaryAreaId(userId) ? 'PRIMARY' : 'ADDITIONAL', status: open ? 'ACTIVE' : 'PENDING', message, joinedAt: now() });
-  if (!open) db.users.filter((u) => u.role === 'MODERATOR' && moderates(u, area.id)).forEach((u) => notify(u.id, 'MEMBERSHIP', `New membership request for ${area.name}`, 'Review it in moderation.', '/moderation/memberships'));
+  if (!open) staffFor(area.id).forEach((u) => notify(u.id, 'MEMBERSHIP', `New membership request for ${area.name}`, 'Review it in moderation.', '/moderation/memberships'));
 }
 route('POST', '/communities/:id/join', ({ params, user }) => {
   if (community(params.id).joinPolicy !== 'OPEN') throw conflict('APPROVAL_REQUIRED', 'New members are reviewed here. Send a membership request instead.');

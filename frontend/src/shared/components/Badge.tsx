@@ -24,7 +24,7 @@ export function BorrowingBadge({ borrowing: { status, overdue, payment } }: { bo
   if (status === 'APPROVED') return payment ? <Badge tone="success">Paid</Badge> : <Badge tone="brand">Waiting for payment</Badge>;
   return <Badge tone={borrowingTones[status]}>{borrowingStatusLabels[status]}</Badge>;
 }
-const listingTones: Record<ListingStatus, Tone> = { DRAFT: 'neutral', AVAILABLE: 'success', PAUSED: 'brand', ARCHIVED: 'neutral' };
+const listingTones: Record<ListingStatus, Tone> = { DRAFT: 'neutral', AVAILABLE: 'success', PAUSED: 'brand', ARCHIVED: 'neutral', REMOVED: 'danger' };
 export const ListingBadge = ({ status }: { status: ListingStatus }) => <Badge tone={listingTones[status]}>{listingStatusLabels[status]}</Badge>;
 const reportTones: Record<ReportStatus, Tone> = { PENDING: 'brand', UNDER_REVIEW: 'info', RESOLVED: 'success', DISMISSED: 'neutral', ESCALATED: 'danger' };
 export const ReportBadge = ({ status }: { status: ReportStatus }) => <Badge tone={reportTones[status]}>{reportStatusLabels[status]}</Badge>;
